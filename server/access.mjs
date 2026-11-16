@@ -17,7 +17,7 @@ export function parseGviz(text) {
   return data;
 }
 
-export function createSheetAccessCheck(cfg, fetchImpl = fetch) {
+export function createSheetAccessCheck(cfg, fetchImpl = fetch, { timeoutMs = 10000 } = {}) {
   return async function checkAccess(email) {
     const e = String(email).toLowerCase();
     if (!EMAIL_RE.test(e)) return { allowed: false };
@@ -29,7 +29,7 @@ export function createSheetAccessCheck(cfg, fetchImpl = fetch) {
     const tq = `select A, C, D where lower(A) = '${e}' or lower(A) = '${domain}'`;
     const url = `https://docs.google.com/spreadsheets/d/${cfg.accessSheetId}/gviz/tq?tqx=out:json&headers=1&tq=${encodeURIComponent(tq)}`;
 
-    const res = await fetchImpl(url, { signal: AbortSignal.timeout(10000) });
+    const res = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) });
     if (!res.ok) throw new Error("sheet http " + res.status);
     const data = parseGviz(await res.text());
 

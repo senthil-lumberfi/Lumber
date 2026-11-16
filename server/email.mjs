@@ -89,16 +89,18 @@ export async function checkResendSender(cfg, fetchImpl = fetch) {
 
 /* ---------- SMTP (e.g. Zoho Mail) ---------- */
 
-export function createSmtpTransport(cfg) {
+/* Default timeouts suit the local server. The Netlify function passes shorter ones
+   so a slow mail server fails cleanly inside the function time limit. */
+export const SMTP_TIMEOUTS = { connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 20000 };
+
+export function createSmtpTransport(cfg, timeouts = SMTP_TIMEOUTS) {
   return nodemailer.createTransport({
     host: cfg.smtpHost,
     port: cfg.smtpPort,
     secure: cfg.smtpPort === 465, // 465 = implicit TLS
     requireTLS: true,             // 587: refuse to send credentials without STARTTLS
     auth: { user: cfg.smtpUser, pass: cfg.smtpPass },
-    connectionTimeout: 15000,
-    greetingTimeout: 15000,
-    socketTimeout: 20000,
+    ...timeouts,
   });
 }
 
@@ -147,7 +149,7 @@ function senderDomain(from) {
   return (m ? m[1] : s).split("@")[1]?.toLowerCase() || "";
 }
 
-export function createEmailSender(cfg, { fetchImpl = fetch, outboxDir, mockSink, inbox, smtpTransport } = {}) {
+export function createEmailSender(cfg, { fetchImpl = fetch, outboxDir, mockSink, inbox, smtpTransport, smtpTimeouts } = {}) {
   const minutes = Math.round(cfg.otpTtlMs / 60000);
   let smtp = smtpTransport || null; // created on first use
 
@@ -188,7 +190,7 @@ export function createEmailSender(cfg, { fetchImpl = fetch, outboxDir, mockSink,
       if (!cfg.smtpHost || !cfg.smtpUser || !cfg.smtpPass || !cfg.fromEmail) {
         throw new EmailError("config", "SMTP selected but SMTP_HOST, SMTP_USER, SMTP_PASS or OTP_FROM_EMAIL is empty.");
       }
-      smtp ||= createSmtpTransport(cfg);
+      smtp ||= createSmtpTransport(cfg, smtpTimeouts);
       try {
         await smtp.sendMail({ from: cfg.fromEmail, to, subject: msg.subject, text: msg.text, html: msg.html });
       } catch (err) {

@@ -131,7 +131,7 @@ export function createApp({ service, legacyAppFile, vite = null, distDir = null,
         });
       }
       // Never serve server code, secrets, the dev outbox, or project files through Vite.
-      if (/^\/(\.|server\/|scripts\/|tests\/|reference\/|app\/|package(-lock)?\.json|vite\.config|README)/i.test(pathname)) {
+      if (/^\/(\.|server\/|scripts\/|tests\/|reference\/|app\/|netlify|package(-lock)?\.json|vite\.config|README)/i.test(pathname)) {
         return send(res, 404, "Not found");
       }
       if (vite) return vite.middlewares(req, res, () => send(res, 404, "Not found"));

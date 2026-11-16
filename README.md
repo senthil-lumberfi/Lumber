@@ -1,8 +1,11 @@
-# Partner Hub Auth (local)
+# Partner Hub Auth
 
 Email one-time-code sign-in for the Lumber Partner Hub. The **sign-in screen is React**. The **Partner Hub library is the original HTML page, unchanged except for its sign-in boot code**, and is only served after the server has verified the session.
 
-Local development only. Nothing here is deployed or linked to Netlify.
+Runs two ways, from the same code in `server/`:
+
+- **Locally** with `npm run dev` / `npm start` (Node server, in-memory store).
+- **On Netlify** as one Netlify Function plus static files, with OTP and rate-limit state in Netlify Blobs. See [Deploying to Netlify](#deploying-to-netlify). Not deployed yet.
 
 ## How it works
 
@@ -28,7 +31,11 @@ Session re-check: every 30 minutes the server re-checks the access sheet. Remove
 | Path | Purpose |
 |---|---|
 | `src/` | React sign-in UI (email → code → success) |
-| `server/` | Local API + page server (`index.mjs` entry point) |
+| `server/` | API logic shared by both runtimes. Local entry point: `index.mjs` (+ `app.mjs`, `store.mjs`) |
+| `server/web.mjs`, `server/netlify-runtime.mjs`, `server/store-blobs.mjs` | Netlify: Request/Response routes, production wiring, Netlify Blobs store |
+| `netlify/functions/auth.mjs` | The Netlify Function (`/api/*`, `/app/`) |
+| `scripts/embed-legacy-app.mjs` | Netlify build step: bundles `app/index.html` into the function (output in git-ignored `netlify/generated/`) |
+| `netlify.toml` | Netlify build settings and headers (no secrets) |
 | `app/index.html` | Copy of `index_18 (1).html` with a small, marked `[OTP integration]` patch |
 | `reference/index_18 (1).original.html` | Unmodified baseline copy, kept for comparison |
 | `tests/` | Automated tests (no network, no email) |
@@ -114,7 +121,59 @@ The API key is read only by the server. It is never sent to the browser (Vite ex
 - POSTs must be JSON, same-origin and at most 4 KB. API responses are `no-store`.
 - `.env`, `server/`, `.dev-outbox/`, `reference/` and other project files are never served.
 
-## Known limits (local version)
+## Deploying to Netlify
 
-- OTP and rate-limit state is held in memory. Restarting the server cancels pending codes (fails safe). A deployed version needs a shared store (for example Netlify Blobs).
+Nothing has been deployed, and no Netlify site is linked. These are the steps for when you are ready.
+
+### How it runs on Netlify
+
+| Path | Served by |
+|---|---|
+| `/`, `/assets/*` | Static files from `dist/` (the React sign-in UI) |
+| `/api/*`, `/app`, `/app/` | `netlify/functions/auth.mjs` (routes declared in its `config.path`) |
+
+- `npm run build:netlify` embeds `app/index.html` into the function, then runs `vite build`. The Partner Hub page is therefore never a public static file; it is only returned after the session cookie is verified.
+- OTP and rate-limit records are kept in the Netlify Blobs store `partner-hub-auth-otp` (site-wide, survives deploys). Keys are HMACs, so no raw email or IP address is stored, and the code itself is stored only as an HMAC.
+- Every read uses strong consistency. Every write is conditional on the ETag that was read (`If-Match`, or `If-None-Match: *` for new records). A conflicting write is retried from a fresh read, so parallel requests on different function instances can't skip the cooldown or exceed the attempt limits. Any other storage error fails the request (HTTP 500); there is no in-memory fallback.
+- Records carry their own expiry (Blobs has no automatic TTL). Expired records count as absent and are overwritten on next use. They are small and are not deleted automatically.
+- In the function, mock/inbox email and `DEV_ALLOWED_EMAILS` are disabled. If required variables are missing, every request gets `503 server_misconfigured` and the function log lists the problem names (never values).
+- Timeouts are shorter than locally (sheet lookup 4 s, SMTP 4 s connect / 6 s socket) so a slow dependency fails cleanly within the function time limit.
+
+### 1. Create the site (Netlify UI)
+
+1. *Add new site → Import an existing project → GitHub →* `partner-hub-auth`. Build settings are read from `netlify.toml` (`npm run build:netlify`, publish `dist`, functions `netlify/functions`, Node 22).
+2. Under *Site configuration → Build & deploy*, turn off **deploy previews** and **branch deploys** (or scope the secrets below to Production only), so preview builds can't send real email.
+
+### 2. Environment variables
+
+*Site configuration → Environment variables.* For each secret tick **Contains secret values**, set scope to **Functions**, and set it for the **Production** context. Use new values for `OTP_SECRET` and `SESSION_SECRET` (at least 32 random characters each, different from each other and from your local `.env`), for example `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`.
+
+| Variable | Notes |
+|---|---|
+| `EMAIL_PROVIDER` | `smtp` |
+| `SMTP_HOST` | Zoho SMTP host for the mailbox's data centre |
+| `SMTP_PORT` | `465` |
+| `SMTP_USER` | The sending mailbox |
+| `SMTP_PASS` | **Secret.** Zoho app-specific password |
+| `OTP_FROM_EMAIL` | `Display Name <SMTP_USER address>` |
+| `OTP_SECRET` | **Secret.** New random value |
+| `SESSION_SECRET` | **Secret.** New random value |
+| `ACCESS_SHEET_ID` | The access-list sheet ID |
+| `SESSION_TTL_HOURS`, `ACCESS_RECHECK_MINUTES` | Optional (defaults 24 and 30) |
+
+Do not set `DEV_ALLOWED_EMAILS` or `PORT`. Netlify Blobs needs no variables. `.env` is never uploaded: it is git-ignored and not part of the build output.
+
+### 3. Custom domain `partners.lumberfi.com`
+
+1. In the site: *Domain management → Add a domain →* `partners.lumberfi.com`. Netlify shows the target `<site-name>.netlify.app`.
+2. DNS for `lumberfi.com` is hosted at Wix. In Wix: *Domains → lumberfi.com → Manage DNS Records*, add **CNAME** host `partners` → `<site-name>.netlify.app`. Change nothing else (no nameserver change). Add a TXT verification record too if Netlify asks for one.
+3. Netlify issues the HTTPS certificate automatically once DNS resolves.
+
+### 4. After the first deploy
+
+Open `https://partners.lumberfi.com/` and sign in with an address from the access sheet. If sign-in fails, check *Logs → Functions → auth* for `[config]` or `email delivery failed` lines.
+
+## Known limits
+
+- Locally, OTP and rate-limit state is held in memory. Restarting the local server cancels pending codes (fails safe). On Netlify it is in Netlify Blobs.
 - The library page still loads collateral directly from the public Google Sheets, exactly as before. The sheets themselves remain readable by anyone with their IDs; that is unchanged and outside this module.

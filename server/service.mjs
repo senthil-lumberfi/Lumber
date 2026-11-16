@@ -9,21 +9,10 @@ const HOUR = 3600 * 1000;
 const result = (status, body, extra = {}) => ({ status, body, ...extra });
 
 export function createService({ cfg, store, sendEmail, checkAccess, now = Date.now, log = console }) {
-  // Per-key mutex: serialises read-modify-write on one email/IP so parallel
-  // requests can't double-spend attempts or bypass the cooldown.
-  const locks = new Map();
-  async function withLock(key, fn) {
-    const prev = locks.get(key) || Promise.resolve();
-    let release;
-    const mine = new Promise(r => (release = r));
-    const chain = prev.then(() => mine);
-    locks.set(key, chain);
-    await prev;
-    try { return await fn(); } finally {
-      release();
-      if (locks.get(key) === chain) locks.delete(key);
-    }
-  }
+  // Every read-modify-write goes through store.update(), which is atomic per key
+  // (a mutex in the memory store; conditional ETag writes in the Blobs store), so
+  // parallel requests - even on different servers - can't double-spend attempts
+  // or bypass the cooldown. Update callbacks may be re-run, so they are pure.
 
   const normEmail = e => String(e || "").trim().toLowerCase();
   const otpKey = email => storeKey(cfg.otpSecret, "otp", email);
@@ -42,17 +31,13 @@ export function createService({ cfg, store, sendEmail, checkAccess, now = Date.n
     }
 
     // Per-IP ceiling across all emails (anti-spam), counted before the sheet lookup.
-    const ipLimited = await withLock("ip:" + ip, async () => {
+    const ipLimited = await store.update(ipKey(ip), rec => {
       const t = now();
-      const k = ipKey(ip);
-      const rec = (await store.get(k)) || { sends: [] };
-      rec.sends = rec.sends.filter(s => t - s < HOUR);
-      if (rec.sends.length >= cfg.maxSendsPerIpPerHour) {
-        return Math.ceil((rec.sends[0] + HOUR - t) / 1000);
+      const sends = (rec?.sends || []).filter(s => t - s < HOUR);
+      if (sends.length >= cfg.maxSendsPerIpPerHour) {
+        return { result: Math.ceil((sends[0] + HOUR - t) / 1000) };
       }
-      rec.sends.push(t);
-      await store.set(k, rec, HOUR);
-      return 0;
+      return { result: 0, write: { value: { sends: [...sends, t] }, ttlMs: HOUR } };
     });
     if (ipLimited) return result(429, { error: "rate_limited", retryAfter: ipLimited });
 
@@ -65,49 +50,62 @@ export function createService({ cfg, store, sendEmail, checkAccess, now = Date.n
     }
     if (!access.allowed) return result(403, { error: "not_registered" });
 
-    return withLock("otp:" + email, async () => {
+    const key = otpKey(email);
+    // Made once, outside the update callback, so a retried callback reuses them.
+    const otp = generateOtp();
+    const challengeId = newId();
+    const hash = hashOtp(cfg.otpSecret, email, challengeId, otp); // only the HMAC is stored
+
+    // Store first, then send: a new code always invalidates the previous one.
+    const issued = await store.update(key, rec => {
+      // Our own write already landed (a storage retry after a lost response).
+      if (rec?.challengeId === challengeId) return { result: { sendsUsed: rec.sends.length } };
+
       const t = now();
-      const key = otpKey(email);
-      const rec = await store.get(key);
       const sends = (rec?.sends || []).filter(s => t - s < HOUR);
 
       const lastSend = sends.length ? sends[sends.length - 1] : 0;
       if (lastSend && t - lastSend < cfg.resendCooldownMs) {
-        return result(429, { error: "cooldown", retryAfter: Math.ceil((lastSend + cfg.resendCooldownMs - t) / 1000) });
+        return { result: { blocked: result(429, { error: "cooldown", retryAfter: Math.ceil((lastSend + cfg.resendCooldownMs - t) / 1000) }) } };
       }
       if (sends.length >= cfg.maxSendsPerHour) {
-        return result(429, { error: "hourly_limit", retryAfter: Math.ceil((sends[0] + HOUR - t) / 1000) });
+        return { result: { blocked: result(429, { error: "hourly_limit", retryAfter: Math.ceil((sends[0] + HOUR - t) / 1000) }) } };
       }
 
-      const otp = generateOtp();
-      const challengeId = newId();
       const next = {
         challengeId,
-        hash: hashOtp(cfg.otpSecret, email, challengeId, otp), // only the HMAC is stored
+        hash,
         expiresAt: t + cfg.otpTtlMs,
         attempts: 0,
         company: access.company || "",
         sends: [...sends, t], // a send attempt counts toward the limits even if delivery fails
       };
-      // Store first, then send: a new code always invalidates the previous one.
-      await store.set(key, next, HOUR);
+      return { result: { sendsUsed: next.sends.length }, write: { value: next, ttlMs: HOUR } };
+    });
+    if (issued.blocked) return issued.blocked;
 
+    try {
+      await sendEmail(email, otp);
+    } catch (err) {
+      // err.message is safe to log (no key, no code); the browser only gets a generic code.
+      const misconfigured = err.kind === "config";
+      (misconfigured ? log.error : log.warn)(`[send-otp] email delivery failed${misconfigured ? " (CONFIGURATION)" : ""}:`, err.message);
+      // Cancel this code (only if no newer code replaced it). Send history is kept.
       try {
-        await sendEmail(email, otp);
-      } catch (err) {
-        // err.message is safe to log (no key, no code); the browser only gets a generic code.
-        const misconfigured = err.kind === "config";
-        (misconfigured ? log.error : log.warn)(`[send-otp] email delivery failed${misconfigured ? " (CONFIGURATION)" : ""}:`, err.message);
-        await store.set(key, { ...next, hash: null, expiresAt: 0 }, HOUR);
-        return result(502, { error: misconfigured ? "email_not_configured" : "email_failed" });
+        await store.update(key, rec => (rec?.challengeId === challengeId && rec.hash
+          ? { result: null, write: { value: { ...rec, hash: null, expiresAt: 0 }, ttlMs: HOUR } }
+          : { result: null }));
+      } catch (e) {
+        log.warn("[send-otp] could not cancel undelivered code (it still expires normally):", e.message);
       }
+      return result(502, { error: misconfigured ? "email_not_configured" : "email_failed" });
+    }
 
-      return result(200, {
-        ok: true,
-        expiresIn: Math.round(cfg.otpTtlMs / 1000),
-        resendIn: Math.round(cfg.resendCooldownMs / 1000),
-        sendsLeft: cfg.maxSendsPerHour - next.sends.length,
-      });
+    return result(200, {
+      ok: true,
+      expiresIn: Math.round(cfg.otpTtlMs / 1000),
+      resendIn: Math.round(cfg.resendCooldownMs / 1000),
+      sendsLeft: cfg.maxSendsPerHour - issued.sendsUsed,
     });
   }
 
@@ -117,19 +115,16 @@ export function createService({ cfg, store, sendEmail, checkAccess, now = Date.n
     otp = String(otp ?? "").trim();
     if (!EMAIL_RE.test(email) || !/^\d{6}$/.test(otp)) return result(400, { error: "invalid_input" });
 
-    return withLock("otp:" + email, async () => {
+    const write = value => ({ value, ttlMs: HOUR });
+    return store.update(otpKey(email), rec => {
       const t = now();
-      const key = otpKey(email);
-      const rec = await store.get(key);
-      if (!rec || !rec.hash) return result(400, { error: "no_active_code" });
+      if (!rec || !rec.hash) return { result: result(400, { error: "no_active_code" }) };
 
       if (t >= rec.expiresAt) {
-        await store.set(key, { ...rec, hash: null }, HOUR);
-        return result(400, { error: "expired" });
+        return { result: result(400, { error: "expired" }), write: write({ ...rec, hash: null }) };
       }
       if (rec.attempts >= cfg.maxAttempts) {
-        await store.set(key, { ...rec, hash: null }, HOUR);
-        return result(429, { error: "too_many_attempts" });
+        return { result: result(429, { error: "too_many_attempts" }), write: write({ ...rec, hash: null }) };
       }
 
       const ok = safeEqual(hashOtp(cfg.otpSecret, email, rec.challengeId, otp), rec.hash);
@@ -137,22 +132,22 @@ export function createService({ cfg, store, sendEmail, checkAccess, now = Date.n
         const attempts = rec.attempts + 1;
         const left = cfg.maxAttempts - attempts;
         if (left <= 0) {
-          await store.set(key, { ...rec, attempts, hash: null }, HOUR);
-          return result(429, { error: "too_many_attempts" });
+          return { result: result(429, { error: "too_many_attempts" }), write: write({ ...rec, attempts, hash: null }) };
         }
-        await store.set(key, { ...rec, attempts }, HOUR);
-        return result(400, { error: "incorrect", attemptsLeft: left });
+        return { result: result(400, { error: "incorrect", attemptsLeft: left }), write: write({ ...rec, attempts }) };
       }
 
       // Single use: burn the code immediately. Send history is kept for the limits.
-      await store.set(key, { ...rec, hash: null, expiresAt: 0, usedAt: t }, HOUR);
-
+      // The session is only returned if this write commits.
       const { token, payload } = issueSession(email, rec.company, t);
-      return result(
-        200,
-        { ok: true, email, company: payload.co, expiresAt: payload.exp },
-        { setSession: { token, maxAgeSec: (payload.exp - t) / 1000 } }
-      );
+      return {
+        result: result(
+          200,
+          { ok: true, email, company: payload.co, expiresAt: payload.exp },
+          { setSession: { token, maxAgeSec: (payload.exp - t) / 1000 } }
+        ),
+        write: write({ ...rec, hash: null, expiresAt: 0, usedAt: t }),
+      };
     });
   }
 
