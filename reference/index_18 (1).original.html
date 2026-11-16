@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lumber Partner Hub</title>
+<meta name="description" content="Sales and marketing collateral for Lumber reseller partners.">
+<link rel="icon" href="https://cdn.prod.website-files.com/64ba4b61a6e0ed8004b57d97/66e2e03f9cafd6c506b94dc6_Favicon%20-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --white:#FFFFFF;--bg-page:#F9FAFB;--bg-card:#F2F4F7;--bg-subtle:#F6F6F6;--green-bg:#EEF8F3;
+  --border:#D0D5DD;--border-lt:#EAECF0;
+  --green:#40956B;--green-dk:#2D7A55;--green-lt:#7AECB4;--orange:#FF6F61;--orange-dk:#E85D50;--dark:#003333;
+  --text-head:#101828;--text-body:#344054;--text-soft:#475467;--text-muted:#667085;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',-apple-system,sans-serif;background:var(--bg-page);color:var(--text-body);-webkit-font-smoothing:antialiased;line-height:1.5}
+a{color:inherit}
+button{font-family:inherit}
+
+.announcement-bar{background:var(--dark);color:#fff;text-align:center;padding:10px 24px;font-size:.8rem;font-weight:500}
+.announcement-bar span,.announcement-bar a{color:var(--green-lt);font-weight:600;text-decoration:none}
+.announcement-bar a:hover{text-decoration:underline}
+
+header{background:var(--white);border-bottom:1px solid var(--border-lt);padding:0 48px;height:64px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.header-logo-link{display:flex;align-items:center;text-decoration:none;flex-shrink:0}
+.header-logo{height:30px;width:auto;display:block}
+.header-divider{width:1px;height:28px;background:var(--border-lt)}
+.header-title{font-size:.92rem;font-weight:700;color:var(--text-head)}
+.header-sub{font-size:.72rem;color:var(--text-muted)}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.live{display:flex;align-items:center;gap:8px;font-size:.74rem;color:var(--text-muted);white-space:nowrap}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(64,149,107,.5);animation:pulse 2s infinite}
+.live.stale .live-dot{background:#D0A030;animation:none}
+.live.err .live-dot{background:#D64545;animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(64,149,107,.45)}70%{box-shadow:0 0 0 7px rgba(64,149,107,0)}100%{box-shadow:0 0 0 0 rgba(64,149,107,0)}}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:var(--white);color:var(--text-soft);cursor:pointer;transition:background .15s,color .15s}
+.icon-btn:hover{background:var(--green-bg);color:var(--green-dk)}
+.icon-btn.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.hero{max-width:1140px;margin:0 auto;padding:52px 24px 8px}
+.eyebrow{font-size:.72rem;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--green);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.eyebrow::before{content:'';width:20px;height:2px;background:var(--green);border-radius:1px;display:inline-block}
+h1{font-size:2.5rem;font-weight:800;color:var(--text-head);letter-spacing:-1px;line-height:1.15;max-width:720px}
+.hero p{margin-top:14px;font-size:1rem;color:var(--text-soft);max-width:640px}
+
+.toolbar{position:sticky;top:64px;z-index:50;background:rgba(249,250,251,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--border-lt)}
+.toolbar-inner{max-width:1140px;margin:0 auto;padding:16px 24px;display:flex;flex-direction:column;gap:12px}
+.search{position:relative;max-width:520px}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--text-muted)}
+.search input{width:100%;padding:12px 16px 12px 42px;background:var(--white);border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:.9rem;color:var(--text-head);transition:border-color .15s,box-shadow .15s}
+.search input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(64,149,107,.12)}
+.search input::placeholder{color:var(--text-muted)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;padding:7px 14px;border-radius:20px;border:1.5px solid var(--border);background:var(--white);font-size:.8rem;font-weight:500;color:var(--text-soft);cursor:pointer;transition:all .15s;white-space:nowrap}
+.chip:hover{border-color:var(--green);color:var(--green-dk)}
+.chip.active{background:var(--green-bg);border-color:var(--green);color:var(--green-dk);font-weight:700}
+.chip .n{margin-left:6px;font-size:.7rem;color:var(--text-muted);font-weight:600}
+.chip.active .n{color:var(--green)}
+
+main{max-width:1140px;margin:0 auto;padding:28px 24px 90px}
+.section{margin-bottom:44px;animation:fadeIn .35s ease}
+.section-head{display:flex;align-items:baseline;gap:10px;margin-bottom:16px}
+.section-head h2{font-size:1.35rem;font-weight:800;color:var(--text-head);letter-spacing:-.5px}
+.section-head .count{font-size:.78rem;font-weight:600;color:var(--text-muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+
+.card{position:relative;background:var(--white);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:0 1px 6px rgba(0,0,0,.05);display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s,border-color .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(16,24,40,.08);border-color:#B9C0CB}
+.card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px 0}
+.ficon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ficon.pdf{background:#FEECEB;color:#D64545}
+.ficon.slides{background:#FFF4E0;color:#C77800}
+.ficon.video{background:#EEEBFE;color:#5B47D6}
+.ficon.doc{background:#E8F0FE;color:#2F6BD8}
+.ficon.sheet{background:var(--green-bg);color:var(--green-dk)}
+.ficon.link{background:var(--bg-card);color:var(--text-soft)}
+.tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tag{border-radius:20px;padding:3px 9px;font-size:.62rem;font-weight:700;letter-spacing:.5px;text-transform:uppercase;background:var(--bg-card);color:var(--text-soft);border:1px solid var(--border-lt)}
+.tag.new{background:var(--orange);color:#fff;border-color:var(--orange)}
+.card-body{padding:12px 16px 16px;display:flex;flex-direction:column;flex:1}
+.card-cat{font-size:.66rem;font-weight:600;letter-spacing:.8px;text-transform:uppercase;color:var(--green);margin-bottom:6px}
+.card h3{font-size:1rem;font-weight:700;color:var(--text-head);line-height:1.3;letter-spacing:-.2px}
+.card p{font-size:.84rem;color:var(--text-soft);margin-top:6px;flex:1}
+.card-meta{font-size:.7rem;color:var(--text-muted);margin-top:12px}
+.actions{display:flex;gap:8px;margin-top:12px}
+.btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 10px;border-radius:8px;font-size:.8rem;font-weight:700;text-decoration:none;cursor:pointer;border:1.5px solid var(--border);background:var(--white);color:var(--text-body);transition:all .15s}
+.btn:hover{border-color:var(--green);color:var(--green-dk);background:var(--green-bg)}
+.btn.primary{background:var(--orange);border-color:var(--orange);color:#fff;box-shadow:0 2px 8px rgba(255,111,97,.25)}
+.btn.primary:hover{background:var(--orange-dk);border-color:var(--orange-dk);color:#fff}
+
+
+.section.exclusive{background:var(--green-bg);border:1.5px solid rgba(64,149,107,.22);border-radius:12px;padding:24px}
+.section.exclusive .section-head h2::before{content:'';display:inline-block;width:18px;height:18px;margin-right:8px;vertical-align:-2px;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232D7A55' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='11' width='16' height='10' rx='2'/%3E%3Cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3E%3C/svg%3E")}
+.section.exclusive .sub{font-size:.8rem;color:var(--text-soft);margin:-8px 0 16px}
+.tag.excl{background:var(--dark);color:#fff;border-color:var(--dark)}
+.empty,.state{text-align:center;padding:60px 20px;color:var(--text-muted)}
+.state h3{color:var(--text-head);font-size:1.1rem;margin-bottom:6px}
+.state code{background:var(--bg-card);padding:2px 6px;border-radius:4px;font-size:.8rem}
+.skeleton{background:linear-gradient(90deg,var(--bg-card) 25%,#E9ECF1 50%,var(--bg-card) 75%);background-size:200% 100%;animation:shimmer 1.2s infinite;border-radius:12px;height:300px}
+@keyframes shimmer{to{background-position:-200% 0}}
+.banner-err{max-width:1140px;margin:16px auto 0;padding:0 24px}
+.banner-err div{color:#B91C1C;background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;padding:10px 14px;font-size:.8rem}
+
+.cta-section{background:var(--dark);border-radius:12px;padding:44px 32px;text-align:center;margin-top:16px}
+.cta-section h3{color:#fff;font-size:1.5rem;font-weight:800;letter-spacing:-.5px}
+.cta-section p{color:rgba(255,255,255,.72);font-size:.9rem;line-height:1.65;margin:10px auto 22px;max-width:520px}
+.cta-btn{display:inline-block;background:var(--orange);color:#fff;border-radius:8px;padding:13px 28px;font-size:.95rem;font-weight:700;text-decoration:none;box-shadow:0 2px 8px rgba(255,111,97,.3);transition:background .15s,transform .1s}
+.cta-btn:hover{background:var(--orange-dk);transform:translateY(-1px)}
+.hero-grid{display:grid;grid-template-columns:1fr 340px;gap:40px;align-items:end}
+.ref-card{background:var(--white);border:1px solid var(--border);border-radius:12px;padding:24px;box-shadow:0 1px 6px rgba(0,0,0,.05);position:relative;overflow:hidden}
+.ref-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--orange)}
+.ref-card .ref-eyebrow{font-size:.68rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--orange-dk);margin-bottom:8px}
+.ref-card h3{font-size:1.1rem;font-weight:700;color:var(--text-head);letter-spacing:-.2px}
+.ref-card p{font-size:.84rem;color:var(--text-soft);margin:6px 0 16px}
+.ref-card .cta-btn{display:block;text-align:center;padding:11px 18px;font-size:.88rem}
+.cta-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.cta-btn.ghost{background:transparent;border:1.5px solid rgba(255,255,255,.4);box-shadow:none}
+.cta-btn.ghost:hover{background:rgba(255,255,255,.08);border-color:#fff}
+.filter-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.filter-row .search{flex:1;min-width:240px}
+.types{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.types .lbl{font-size:.7rem;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--text-muted);margin-right:2px}
+.type-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:8px;border:1.5px solid var(--border);background:var(--white);font-size:.78rem;font-weight:500;color:var(--text-soft);cursor:pointer;transition:all .15s;white-space:nowrap}
+.type-chip:hover{border-color:var(--green);color:var(--green-dk)}
+.type-chip.active{background:var(--green-bg);border-color:var(--green);color:var(--green-dk);font-weight:700}
+.type-chip .dot{width:8px;height:8px;border-radius:50%}
+.type-chip .n{font-size:.68rem;color:var(--text-muted);font-weight:600}
+footer{text-align:center;font-size:.74rem;color:var(--text-muted);padding:0 24px 40px}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--dark);color:#fff;padding:10px 18px;border-radius:8px;font-size:.82rem;font-weight:500;opacity:0;pointer-events:none;transition:all .25s;z-index:200}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+@media (max-width:768px){
+  header{padding:0 16px;gap:10px}
+  .header-divider,.header-text{display:none}
+  .live .lbl{display:none}
+  .hero{padding:36px 16px 4px}
+  h1{font-size:1.8rem}
+  .toolbar{top:64px}
+  .toolbar-inner{padding:12px 16px}
+  main{padding:24px 16px 70px}
+  .grid{grid-template-columns:1fr}
+  .cta-section{padding:32px 20px}
+  .hero-grid{grid-template-columns:1fr;gap:24px}
+  .filter-row .search{min-width:100%}
+}
+/* ---------- Login gate ---------- */
+body.locked .app{display:none}
+body:not(.locked) #gate{display:none}
+#gate{min-height:100vh;display:flex;flex-direction:column;background:var(--bg-page)}
+.gate-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 16px}
+.gate-card{width:100%;max-width:420px;background:var(--white);border:1px solid var(--border);border-radius:12px;padding:36px 32px;box-shadow:0 1px 6px rgba(0,0,0,.05);animation:fadeIn .35s ease}
+.gate-card img{height:30px;display:block;margin-bottom:28px}
+.gate-card h1{font-size:1.6rem;letter-spacing:-.5px}
+.gate-card p{font-size:.88rem;color:var(--text-soft);margin:8px 0 24px}
+.gate-card label{display:block;font-size:.75rem;font-weight:600;color:var(--text-head);margin-bottom:6px}
+.gate-card input{width:100%;padding:12px 16px;background:var(--bg-page);border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:.92rem;color:var(--text-head);transition:border-color .15s,box-shadow .15s}
+.gate-card input:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(64,149,107,.12)}
+.gate-card .cta-btn{width:100%;margin-top:14px;border:none;cursor:pointer;font-family:inherit}
+.gate-card .cta-btn:disabled{opacity:.7;cursor:wait;transform:none}
+.form-error{color:#B91C1C;background:#FEF2F2;border:1px solid #FECACA;border-radius:6px;padding:10px 14px;font-size:.78rem;margin-top:14px;line-height:1.5}
+.form-error a{color:#B91C1C;font-weight:600}
+.gate-foot{font-size:.74rem;color:var(--text-muted);margin-top:20px;text-align:center}
+.user-pill{display:flex;align-items:center;gap:8px;font-size:.76rem;color:var(--text-soft);padding-left:10px;border-left:1px solid var(--border-lt)}
+.user-pill button{background:none;border:none;color:var(--green-dk);font-weight:600;font-size:.76rem;cursor:pointer;font-family:inherit}
+.user-pill button:hover{text-decoration:underline}
+@media (max-width:768px){.user-pill .em{display:none}}
+</style>
+</head>
+<body class="locked">
+
+<div id="gate">
+  <div class="announcement-bar">Lumber Partner Program &nbsp;|&nbsp; <a href="https://www.lumberfi.com" target="_blank" rel="noopener">lumberfi.com</a></div>
+  <div class="gate-wrap">
+    <form class="gate-card" id="gateForm" novalidate>
+      <img src="https://cdn.prod.website-files.com/64ba4b61a6e0ed8004b57d97/66f172583eca55ff6c30eb29_Lumber-Logo.webp" alt="Lumber">
+      <div class="eyebrow">Partner Hub</div>
+      <h1>Sign in to the partner library</h1>
+      <p>Enter the email address registered with your Lumber partner account.</p>
+      <label for="gateEmail">Work email</label>
+      <input id="gateEmail" type="email" autocomplete="email" placeholder="you@company.com" required>
+      <button class="cta-btn" id="gateBtn" type="submit">Continue</button>
+      <div class="form-error" id="gateErr" hidden></div>
+      <div class="gate-foot">Need access? Contact your Lumber partner manager.</div>
+    </form>
+  </div>
+</div>
+
+<div class="app">
+
+<div class="announcement-bar">Lumber Partner Program &nbsp;|&nbsp; <a href="https://www.lumberfi.com" target="_blank" rel="noopener">lumberfi.com</a></div>
+
+<header>
+  <a href="https://lumberfi.com" class="header-logo-link" target="_blank" rel="noopener">
+    <img src="https://cdn.prod.website-files.com/64ba4b61a6e0ed8004b57d97/66f172583eca55ff6c30eb29_Lumber-Logo.webp" alt="Lumber" class="header-logo" height="30">
+  </a>
+  <div class="header-divider"></div>
+  <div class="header-text">
+    <div class="header-title">Partner Hub</div>
+    <div class="header-sub">Collateral library</div>
+  </div>
+  <div class="header-right">
+    <div class="live" id="live" title="Content syncs automatically from Lumber"><span class="live-dot"></span><span class="lbl" id="liveLbl">Connecting…</span></div>
+    <button class="icon-btn" id="refreshBtn" aria-label="Refresh now" title="Refresh now">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    </button>
+    <div class="user-pill"><span class="em" id="userEmail"></span><button id="signOut" type="button">Sign out</button></div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-grid">
+    <div>
+      <div class="eyebrow">Partner Collateral Library</div>
+      <h1>Everything you need to sell Lumber, in one place.</h1>
+      <p>Product sheets, sales decks, demo videos and integration guides. View anything online or download it to share with your prospects.</p>
+    </div>
+    <aside class="ref-card">
+      <div class="ref-eyebrow">Partner referrals</div>
+      <h3>Have a contractor who'd be a fit?</h3>
+      <p>Submit a referral and the Lumber team will take it from there.</p>
+      <a class="cta-btn referral-link" href="#" target="_blank" rel="noopener">Submit a referral</a>
+    </aside>
+  </div>
+</section>
+
+<div class="banner-err" id="bannerErr" hidden><div id="bannerErrText"></div></div>
+
+<div class="toolbar">
+  <div class="toolbar-inner">
+    <div class="filter-row">
+    <label class="search">
+      <span class="sr">Search collateral</span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search by product, integration, or keyword…" autocomplete="off">
+    </label>
+    <div class="types" id="types" role="group" aria-label="Filter by asset type"></div>
+    </div>
+    <div class="chips" id="chips" role="tablist" aria-label="Filter by category"></div>
+  </div>
+</div>
+
+<main id="main">
+  <div class="grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+</main>
+
+<div style="max-width:1140px;margin:0 auto;padding:0 24px 48px">
+  <div class="cta-section">
+    <h3>Need something you don't see here?</h3>
+    <p>Custom co-branded assets, deal support, or a joint demo — the Lumber partner team is here to help you close.</p>
+    <a class="cta-btn" id="contactBtn" href="#">Contact the Lumber team</a>
+  </div>
+</div>
+<footer>© <span id="yr"></span> Lumber · Content updates automatically. Please share only with prospects and customers.</footer>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   CONFIG — the only part you should need to edit
+   ========================================================= */
+const CONFIG = {
+  // ID from the Google Sheet URL: docs.google.com/spreadsheets/d/<THIS PART>/edit
+  SHEET_ID: "1wjNNIgBGxfKJR7pfV5MGfdgUK6MUTetUW0AvtFkLJeE",
+  // Optional: tab name to read. Leave "" to read the first tab.
+  SHEET_TAB: "",
+  // How often to check the sheet for changes (seconds).
+  REFRESH_SECONDS: 60,
+  // Items updated within this many days get a "New" tag.
+  NEW_DAYS: 30,
+  CONTACT_EMAIL: "sales@lumberfi.com",
+  REFERRAL_URL: "https://www.lumberfi.com/partnerships-referral-form",
+  // Access list sheet. Column A = Email (or "@company.com" to allow a whole domain),
+  // column D = Active (Yes/No; blank counts as Yes).
+  ACCESS_SHEET_ID: "12fagHy5LIptrZIDqsLG6KIxghwA8HiSM38qdSWmK3lk",
+  // Re-check access against the sheet every this many minutes while the page is open.
+  ACCESS_RECHECK_MINUTES: 30,
+  // People whose email is on this domain see every partner's exclusive section (for QA).
+  ADMIN_DOMAIN: "lumberfi.com",
+};
+/* ========================================================= */
+
+const $ = s => document.querySelector(s);
+const state = { items: [], sig: "", cat: "All", type: "All", q: "", lastSync: 0, ok: false };
+document.getElementById("yr").textContent = new Date().getFullYear();
+document.querySelectorAll(".referral-link").forEach(a => a.href = CONFIG.REFERRAL_URL);
+$("#contactBtn").href = "mailto:" + CONFIG.CONTACT_EMAIL + "?subject=" + encodeURIComponent("Partner Hub request");
+
+/* ---------- Sheet loading (JSONP via Google Visualization API) ----------
+   Works when the sheet is shared as "Anyone with the link: Viewer".
+   JSONP avoids CORS so it runs on any static host (Netlify, etc.). */
+let cbSeq = 0;
+function fetchSheet(sheetId, extra) {
+  return new Promise((resolve, reject) => {
+    const cb = "__lumberSheet" + (++cbSeq);
+    const s = document.createElement("script");
+    const timer = setTimeout(() => { cleanup(); reject(new Error("timeout")); }, 15000);
+    function cleanup() { clearTimeout(timer); delete window[cb]; s.remove(); }
+    window[cb] = resp => { cleanup(); resp && resp.status !== "error" ? resolve(resp) : reject(new Error((resp && resp.errors && resp.errors[0] && resp.errors[0].detailed_message) || "Sheet error")); };
+    let tab = CONFIG.SHEET_TAB ? "&sheet=" + encodeURIComponent(CONFIG.SHEET_TAB) : "";
+    if (extra != null) tab = extra;
+    s.src = "https://docs.google.com/spreadsheets/d/" + (sheetId || CONFIG.SHEET_ID) + "/gviz/tq?headers=1&tqx=responseHandler:" + cb + tab + "&_=" + Date.now();
+    s.onerror = () => { cleanup(); reject(new Error("network")); };
+    document.head.appendChild(s);
+  });
+}
+
+function cellVal(c) {
+  if (!c) return "";
+  if (c.v instanceof Date) return c.v;
+  if (typeof c.v === "string" && /^Date\(/.test(c.v)) {
+    const p = c.v.match(/\d+/g).map(Number);
+    return new Date(p[0], p[1], p[2] || 1);
+  }
+  if (c.f != null && typeof c.v !== "string") return c.f;
+  return c.v == null ? "" : String(c.v).trim();
+}
+
+function parse(resp) {
+  const cols = resp.table.cols.map(c => (c.label || c.id || "").trim().toLowerCase());
+  const find = (...names) => cols.findIndex(c => names.includes(c));
+  const ix = {
+    show: find("show", "visible", "publish"),
+    cat: find("category", "section", "group"),
+    title: find("title", "name", "asset"),
+    desc: find("description", "summary", "desc"),
+    fmt: find("format", "type"),
+    link: find("link", "url"),
+    partner: find("partner", "partner company", "partners", "company"),
+    updated: find("last updated", "updated", "date"),
+  };
+  const yes = v => /^(y|yes|true|1|x|✓)$/i.test(String(v).trim());
+  return resp.table.rows.map(r => {
+    const g = i => (i < 0 ? "" : cellVal(r.c[i]));
+    const showV = g(ix.show);
+    let upd = g(ix.updated);
+    if (upd && !(upd instanceof Date)) { const d = new Date(upd); upd = isNaN(d) ? null : d; }
+    return {
+      show: ix.show < 0 || showV === "" ? true : yes(showV),
+      cat: String(g(ix.cat) || "Other"),
+      title: String(g(ix.title) || ""),
+      desc: String(g(ix.desc) || ""),
+      fmt: String(g(ix.fmt) || ""),
+      link: String(g(ix.link) || ""),
+      partners: String(g(ix.partner) || "").split(/[,;\n]/).map(x => x.trim()).filter(Boolean),
+      updated: upd || null,
+    };
+  }).filter(it => it.show && it.title && it.link && canSee(it));
+}
+const norm = x => String(x || "").trim().toLowerCase();
+function isAdmin() { return !!CONFIG.ADMIN_DOMAIN && auth.email.endsWith("@" + CONFIG.ADMIN_DOMAIN.toLowerCase()); }
+function canSee(it) {
+  if (!it.partners.length || isAdmin()) return true;
+  return !!auth.company && it.partners.some(p => norm(p) === norm(auth.company));
+}
+
+/* Ask the sheet only for shared rows plus this partner's own rows, so other
+   companies' exclusive rows are never downloaded by a normal visit. */
+async function fetchCollateral() {
+  const head = await fetchSheet(null, (CONFIG.SHEET_TAB ? "&sheet=" + encodeURIComponent(CONFIG.SHEET_TAB) : "") + "&tq=" + encodeURIComponent("limit 0"));
+  const col = head.table.cols.find(c => ["partner", "partner company", "partners", "company"].includes(norm(c.label)));
+  if (!col || isAdmin()) return fetchSheet();
+  let where = col.id + " is null or " + col.id + " = ''";
+  const co = norm(auth.company).replace(/['"\\]/g, "");
+  if (co) where += " or lower(" + col.id + ") contains '" + co + "'";
+  return fetchSheet(null, (CONFIG.SHEET_TAB ? "&sheet=" + encodeURIComponent(CONFIG.SHEET_TAB) : "") + "&tq=" + encodeURIComponent("select * where " + where));
+}
+
+/* ---------- Helpers ---------- */
+function driveId(url) {
+  const m = url.match(/\/d\/([a-zA-Z0-9_-]{20,})/) || url.match(/[?&]id=([a-zA-Z0-9_-]{20,})/);
+  return m ? m[1] : null;
+}
+/* File type: uses the Format column if filled, otherwise detects from the link */
+function kindOf(it) {
+  const f = it.fmt.toLowerCase(), u = it.link.toLowerCase();
+  if (/video|loom|vimeo|youtube|mp4/.test(f) || /loom\.com|vimeo\.com|youtube\.com|youtu\.be|wistia/.test(u)) return "video";
+  if (/slide|deck|ppt|presentation/.test(f) || /docs\.google\.com\/presentation|\.pptx?(\?|$)/.test(u)) return "slides";
+  if (/sheet|excel|xls|csv/.test(f) || /docs\.google\.com\/spreadsheets|\.xlsx?(\?|$)/.test(u)) return "sheet";
+  if (/pdf/.test(f) || /\.pdf(\?|$)/.test(u)) return "pdf";
+  if (/doc|word/.test(f) || /docs\.google\.com\/document|\.docx?(\?|$)/.test(u)) return "doc";
+  if (/drive\.google\.com\/file/.test(u)) return "pdf";
+  return "link";
+}
+const KIND = {
+  pdf:    { label: "PDF",    view: "View",  icon: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>' },
+  slides: { label: "Slides", view: "View",  icon: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4M8 21h8"/>' },
+  video:  { label: "Video",  view: "Watch", icon: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z" fill="currentColor"/>' },
+  doc:    { label: "Doc",    view: "View",  icon: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 12h6M9 15h6M9 18h3"/>' },
+  sheet:  { label: "Sheet",  view: "View",  icon: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/>' },
+  link:   { label: "Link",   view: "Open",  icon: '<path d="M10 13a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5"/>' },
+};
+function driveId(url) {
+  const m = url.match(/\/d\/([a-zA-Z0-9_-]{20,})/) || url.match(/[?&]id=([a-zA-Z0-9_-]{20,})/);
+  return m ? m[1] : null;
+}
+/* Download link: Google files export to Office formats; Drive files download directly; videos/web links have none */
+function downloadFor(it) {
+  const id = driveId(it.link), u = it.link;
+  if (!id) return "";
+  if (/docs\.google\.com\/presentation/.test(u)) return "https://docs.google.com/presentation/d/" + id + "/export/pptx";
+  if (/docs\.google\.com\/document/.test(u)) return "https://docs.google.com/document/d/" + id + "/export?format=docx";
+  if (/docs\.google\.com\/spreadsheets/.test(u)) return "https://docs.google.com/spreadsheets/d/" + id + "/export?format=xlsx";
+  if (/drive\.google\.com/.test(u)) return "https://drive.google.com/uc?export=download&id=" + id;
+  return "";
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function safeUrl(u) { return /^https?:\/\//i.test(u) ? u : "#"; }
+function fmtDate(d) { return d ? d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : ""; }
+function isNew(d) { return d && (Date.now() - d.getTime()) / 864e5 <= CONFIG.NEW_DAYS; }
+function catSlug(c) { return "cat-" + c.toLowerCase().replace(/[^a-z0-9]+/g, "-"); }
+function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 1800); }
+
+/* ---------- Rendering ---------- */
+function categories() {
+  const seen = [];
+  state.items.forEach(it => { if (!seen.includes(it.cat)) seen.push(it.cat); });
+  return seen;
+}
+function matches(it) {
+  if (!state.q) return true;
+  const hay = (it.title + " " + it.desc + " " + it.cat + " " + it.fmt).toLowerCase();
+  return state.q.toLowerCase().split(/\s+/).every(w => hay.includes(w));
+}
+
+function card(it) {
+  const k = kindOf(it), K = KIND[k], dl = downloadFor(it), href = safeUrl(it.link);
+  const tags = (it.partners.length && isAdmin() ? '<span class="tag excl">' + esc(it.partners.join(", ")) + "</span>" : "") + (isNew(it.updated) ? '<span class="tag new">New</span>' : "") + '<span class="tag">' + esc(it.fmt || K.label) + "</span>";
+  return '<article class="card">' +
+    '<div class="card-top"><div class="ficon ' + k + '"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + K.icon + '</svg></div>' +
+    '<div class="tags">' + tags + "</div></div>" +
+    '<div class="card-body">' +
+      '<div class="card-cat">' + esc(it.cat) + "</div>" +
+      "<h3>" + esc(it.title) + "</h3>" +
+      "<p>" + esc(it.desc) + "</p>" +
+      (it.updated ? '<div class="card-meta">Updated ' + fmtDate(it.updated) + "</div>" : "") +
+      '<div class="actions">' +
+        '<a class="btn primary" href="' + esc(href) + '" target="_blank" rel="noopener">' + K.view + "</a>" +
+        (dl ? '<a class="btn" href="' + esc(dl) + '" target="_blank" rel="noopener">Download</a>' : "") +
+      "</div>" +
+    "</div></article>";
+}
+
+function section(title, items, extraClass, id) {
+  return '<section class="section ' + (extraClass || "") + '"' + (id ? ' id="' + id + '"' : "") + '>' +
+    '<div class="section-head"><h2>' + esc(title) + '</h2><span class="count">' + items.length + (items.length === 1 ? " asset" : " assets") + "</span></div>" +
+    '<div class="grid">' + items.map(card).join("") + "</div></section>";
+}
+
+function exclusiveSection(co, items, sub) {
+  return '<section class="section exclusive"><div class="section-head"><h2>Exclusive for ' + esc(co) + '</h2><span class="count">' + items.length + (items.length === 1 ? " asset" : " assets") + "</span></div>" +
+    '<div class="sub">' + esc(sub) + '</div><div class="grid">' + items.map(card).join("") + "</div></section>";
+}
+
+function renderChips() {
+  const cats = categories();
+  const counts = {}; state.items.forEach(it => counts[it.cat] = (counts[it.cat] || 0) + 1);
+  if (state.cat !== "All" && !cats.includes(state.cat)) state.cat = "All";
+  $("#chips").innerHTML = ["All"].concat(cats).map(c =>
+    '<button class="chip' + (c === state.cat ? " active" : "") + '" role="tab" aria-selected="' + (c === state.cat) + '" data-cat="' + esc(c) + '">' +
+    esc(c) + '<span class="n">' + (c === "All" ? state.items.length : counts[c]) + "</span></button>").join("");
+}
+
+const TYPE_DOT = { pdf: "#D64545", slides: "#C77800", video: "#5B47D6", doc: "#2F6BD8", sheet: "#2D7A55", link: "#667085" };
+function renderTypes() {
+  const counts = {};
+  state.items.filter(it => state.cat === "All" || it.cat === state.cat).forEach(it => { const k = kindOf(it); counts[k] = (counts[k] || 0) + 1; });
+  const kinds = Object.keys(KIND).filter(k => counts[k] || k === state.type);
+  if (state.type !== "All" && !kinds.includes(state.type)) state.type = "All";
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  $("#types").innerHTML = '<span class="lbl">Type</span>' +
+    '<button class="type-chip' + (state.type === "All" ? " active" : "") + '" data-type="All" aria-pressed="' + (state.type === "All") + '">All <span class="n">' + total + "</span></button>" +
+    kinds.map(k => '<button class="type-chip' + (k === state.type ? " active" : "") + '" data-type="' + k + '" aria-pressed="' + (k === state.type) + '"><span class="dot" style="background:' + TYPE_DOT[k] + '"></span>' + KIND[k].label + ' <span class="n">' + (counts[k] || 0) + "</span></button>").join("");
+}
+
+
+function render() {
+  renderChips();
+  renderTypes();
+  const list = state.items.filter(it => (state.cat === "All" || it.cat === state.cat) && (state.type === "All" || kindOf(it) === state.type) && matches(it));
+  let html = "";
+  if (!list.length) {
+    html = '<div class="empty"><h3 style="color:var(--text-head);margin-bottom:6px">No matching collateral</h3>Try a different keyword or category.</div>';
+  } else {
+    const excl = list.filter(it => it.partners.length), shared = list.filter(it => !it.partners.length);
+    if (excl.length) {
+      if (isAdmin()) {
+        const byCo = {}; excl.forEach(it => it.partners.forEach(p => (byCo[p] = byCo[p] || []).push(it)));
+        Object.keys(byCo).forEach(co => html += exclusiveSection(co, byCo[co], "Admin preview: only people from " + co + " see this section."));
+      } else {
+        html += exclusiveSection(auth.company, excl, "Assets prepared for your team. Not visible to other partners.");
+      }
+    }
+    const groups = {};
+    shared.forEach(it => (groups[it.cat] = groups[it.cat] || []).push(it));
+    categories().forEach(c => { if (groups[c]) html += section(c, groups[c], "", catSlug(c)); });
+  }
+  $("#main").innerHTML = html;
+}
+
+/* ---------- Sync loop ---------- */
+function setLive(kind, text) {
+  const el = $("#live"); el.classList.remove("stale", "err"); if (kind) el.classList.add(kind);
+  $("#liveLbl").textContent = text;
+}
+function tickLabel() {
+  if (!state.lastSync) return;
+  const s = Math.round((Date.now() - state.lastSync) / 1000);
+  const ago = s < 10 ? "just now" : s < 60 ? s + "s ago" : Math.round(s / 60) + "m ago";
+  if (state.ok) setLive(s > CONFIG.REFRESH_SECONDS * 3 ? "stale" : "", "Live · synced " + ago);
+}
+
+function cacheGet() { try { const c = JSON.parse(localStorage.getItem("lumberPartnerHub") || "null"); if (c) c.items.forEach(i => i.updated = i.updated ? new Date(i.updated) : null); return c; } catch (e) { return null; } }
+function cacheSet() { try { localStorage.setItem("lumberPartnerHub", JSON.stringify({ items: state.items, at: state.lastSync })); } catch (e) {} }
+
+let inflight = false;
+async function sync(manual) {
+  if (inflight || !auth.email) return; inflight = true;
+  const btn = $("#refreshBtn"); btn.classList.add("spin");
+  try {
+    const items = parse(await fetchCollateral());
+    const sig = JSON.stringify(items);
+    const changed = sig !== state.sig;
+    const first = !state.sig;
+    state.items = items; state.sig = sig; state.lastSync = Date.now(); state.ok = true;
+    $("#bannerErr").hidden = true;
+    if (changed) { render(); cacheSet(); if (!first) toast("Collateral updated"); }
+    else if (manual) toast("You're up to date");
+    tickLabel();
+  } catch (e) {
+    state.ok = false;
+    setLive("err", "Offline");
+    if (!state.items.length) {
+      $("#main").innerHTML = '<div class="state"><h3>We couldn\'t load the collateral library</h3>' +
+        'Please refresh in a moment. If this keeps happening, contact <a href="mailto:' + esc(CONFIG.CONTACT_EMAIL) + '">' + esc(CONFIG.CONTACT_EMAIL) + "</a>.</div>";
+    } else {
+      $("#bannerErrText").textContent = "Couldn't reach the latest content — showing the last synced version.";
+      $("#bannerErr").hidden = false;
+    }
+    console.warn("[Partner Hub] Sheet sync failed:", e.message, "— check the sheet is shared as 'Anyone with the link: Viewer'.");
+  } finally { inflight = false; btn.classList.remove("spin"); }
+}
+
+/* ---------- Events ---------- */
+$("#types").addEventListener("click", e => {
+  const b = e.target.closest(".type-chip"); if (!b) return;
+  state.type = b.dataset.type; render();
+});
+$("#chips").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  state.cat = b.dataset.cat; render();
+  window.scrollTo({ top: $(".toolbar").offsetTop - 64, behavior: "smooth" });
+});
+let qT; $("#q").addEventListener("input", e => { clearTimeout(qT); qT = setTimeout(() => { state.q = e.target.value.trim(); render(); }, 120); });
+$("#refreshBtn").addEventListener("click", () => sync(true));
+document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - state.lastSync > 15000) sync(); });
+window.addEventListener("focus", () => { if (Date.now() - state.lastSync > 15000) sync(); });
+
+/* ---------- Access gate ----------
+   Looks up only the entered email (and its @domain) in the access sheet, so the
+   page never downloads the full list. Note: this is a convenience gate, not
+   strong security — see the notes Lumber keeps with this file. */
+const AUTH_KEY = "lumberPartnerHubUser";
+const auth = { email: "", company: "", checkedAt: 0 };
+const EMAIL_RE = /^[^\s@'"\\]+@[^\s@'"\\]+\.[a-z]{2,}$/i;
+
+async function isAllowed(email) {
+  const e = email.toLowerCase(), domain = "@" + e.split("@")[1];
+  const tq = "select A, C, D where lower(A) = '" + e + "' or lower(A) = '" + domain + "'";
+  const resp = await fetchSheet(CONFIG.ACCESS_SHEET_ID, "&tq=" + encodeURIComponent(tq));
+  const v = (r, i) => r.c[i] && r.c[i].v != null ? String(r.c[i].v).trim() : "";
+  const active = resp.table.rows.filter(r => v(r, 2) === "" || /^(y|yes|true|1|x|✓|active)$/i.test(v(r, 2)));
+  if (!active.length) return null;
+  // An exact email row wins over a domain row for the company name.
+  const best = active.find(r => norm(v(r, 0)) === e) || active[0];
+  return { company: v(best, 1) };
+}
+
+function showGateError(html) { const el = $("#gateErr"); el.innerHTML = html; el.hidden = false; }
+function contactLink() { return '<a href="mailto:' + esc(CONFIG.CONTACT_EMAIL) + '?subject=' + encodeURIComponent("Partner Hub access request") + '">' + esc(CONFIG.CONTACT_EMAIL) + "</a>"; }
+
+function enterApp(email, company) {
+  auth.email = email; auth.company = company || ""; auth.checkedAt = Date.now();
+  try { localStorage.setItem(AUTH_KEY, JSON.stringify({ email, company: auth.company, at: auth.checkedAt })); } catch (e) {}
+  $("#userEmail").textContent = email;
+  document.body.classList.remove("locked");
+  const cached = cacheGet();
+  if (!state.items.length && cached && cached.items && cached.items.length) { state.items = cached.items; state.sig = JSON.stringify(cached.items); render(); setLive("stale", "Syncing…"); }
+  sync();
+}
+function signOut(msg) {
+  auth.email = ""; auth.company = "";
+  try { localStorage.removeItem(AUTH_KEY); localStorage.removeItem("lumberPartnerHub"); } catch (e) {}
+  state.items = []; state.sig = ""; $("#main").innerHTML = "";
+  document.body.classList.add("locked");
+  $("#gateErr").hidden = true;
+  if (msg) showGateError(msg);
+  $("#gateEmail").focus();
+}
+
+$("#gateForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const email = $("#gateEmail").value.trim().toLowerCase();
+  $("#gateErr").hidden = true;
+  if (!EMAIL_RE.test(email)) { showGateError("Please enter a valid email address."); return; }
+  const btn = $("#gateBtn"); btn.disabled = true; btn.textContent = "Checking…";
+  try {
+    const ok = await isAllowed(email);
+    if (ok) enterApp(email, ok.company);
+    else showGateError("We couldn't find <b>" + esc(email) + "</b> on our partner list. To request access, contact " + contactLink() + ".");
+  } catch (err) {
+    showGateError("We couldn't verify your access right now. Please try again in a moment.");
+    console.warn("[Partner Hub] Access check failed:", err.message, "— check the access sheet is shared as 'Anyone with the link: Viewer'.");
+  } finally { btn.disabled = false; btn.textContent = "Continue"; }
+});
+$("#signOut").addEventListener("click", () => signOut());
+
+async function recheckAccess() {
+  if (!auth.email || Date.now() - auth.checkedAt < CONFIG.ACCESS_RECHECK_MINUTES * 60000) return;
+  try {
+    const ok = await isAllowed(auth.email);
+    if (ok) {
+      auth.checkedAt = Date.now();
+      if (norm(ok.company) !== norm(auth.company)) { auth.company = ok.company; try { localStorage.setItem(AUTH_KEY, JSON.stringify({ email: auth.email, company: auth.company, at: auth.checkedAt })); } catch (e) {} state.sig = ""; sync(); }
+    }
+    else signOut("Your access to the Partner Hub has ended. Contact " + contactLink() + " if you think this is a mistake.");
+  } catch (e) { /* offline: keep the session, try again later */ }
+}
+
+/* ---------- Boot ---------- */
+(function boot() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch (e) {}
+  if (saved && saved.email && EMAIL_RE.test(saved.email)) {
+    // Returning visitor: confirm they're still on the list before showing anything.
+    $("#gateEmail").value = saved.email;
+    const btn = $("#gateBtn"); btn.disabled = true; btn.textContent = "Signing you in…";
+    isAllowed(saved.email)
+      .then(ok => ok ? enterApp(saved.email, ok.company) : signOut("Your access to the Partner Hub has ended. Contact " + contactLink() + " if you think this is a mistake."))
+      .catch(() => enterApp(saved.email, saved.company)) // sheet unreachable: don't lock out a known partner
+      .finally(() => { btn.disabled = false; btn.textContent = "Continue"; });
+  } else {
+    $("#gateEmail").focus();
+  }
+})();
+setInterval(() => { if (!document.hidden) sync(); }, CONFIG.REFRESH_SECONDS * 1000);
+setInterval(tickLabel, 5000);
+setInterval(recheckAccess, 60000);
+</script>
+</body>
+</html>

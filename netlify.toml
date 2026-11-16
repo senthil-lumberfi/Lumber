@@ -1,0 +1,3 @@
+# Placeholder. This project currently runs LOCALLY ONLY (npm run dev).
+# Netlify deployment is not configured yet and this folder is not linked to any
+# Netlify site. Deployment config will be added in a later, separate step.
