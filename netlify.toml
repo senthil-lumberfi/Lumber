@@ -16,6 +16,10 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  # Secret scanning stays ON. Only ACCESS_SHEET_ID is skipped: it is the ID of a
+  # sheet shared as "anyone with the link: viewer", read-only via the gviz URL,
+  # and it is already sent to browsers by app/index.html. It is not a credential.
+  SECRETS_SCAN_OMIT_KEYS = "ACCESS_SHEET_ID"
 
 [functions]
   node_bundler = "esbuild"
