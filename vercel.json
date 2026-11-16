@@ -4,7 +4,6 @@
   "outputDirectory": "dist",
   "functions": {
     "api/**/*.js": {
-      "runtime": "nodejs22.x",
       "includeFiles": "app/**,server/**"
     }
   },
