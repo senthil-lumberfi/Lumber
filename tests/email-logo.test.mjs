@@ -78,8 +78,19 @@ test("dark variant: white-text logo hidden by default, shown only by dark-mode C
   const dark = html.match(/@media \(prefers-color-scheme:dark\)\{([\s\S]*?)\n\}/)?.[1] ?? "";
   assert.match(dark, /\.lm-logo-light\{display:none!important\}/);
   assert.match(dark, /\.lm-logo-dark\{display:block!important/);
-  assert.match(html, /\[data-ogsc\] \.lm-logo-light\{display:none!important\}/);
-  assert.match(html, /\[data-ogsc\] \.lm-logo-dark\{display:block!important/);
+  // Outlook marks the darkened card (an ancestor of the logo) with data-ogsb.
+  assert.match(html, /\[data-ogsb\] \.lm-logo-light,\[data-ogsc\] \.lm-logo-light\{display:none!important\}/);
+  assert.match(html, /\[data-ogsb\] \.lm-logo-dark,\[data-ogsc\] \.lm-logo-dark\{display:block!important/);
+});
+
+test("Outlook dark mode: an ancestor of the logo carries a background (gets data-ogsb), none carries text colour", () => {
+  setEnv({ VERCEL_PROJECT_PRODUCTION_URL: "example-app.vercel.app" });
+  const { html } = renderOtpEmail("123456", "60 seconds");
+  const before = html.slice(html.indexOf("<body"), html.indexOf('<img class="lm-logo-light"'));
+  const card = before.match(/<table class="lm-card"[^>]*style="([^"]*)"/)?.[1] ?? "";
+  assert.match(card, /background:#FFFFFF/);
+  // no ancestor sets a text colour, which is why [data-ogsc] alone could not match
+  assert.ok(![...before.matchAll(/style="([^"]*)"/g)].some(m => /(^|;)color:/.test(m[1])));
 });
 
 test("every logo src uses the same absolute https origin", () => {

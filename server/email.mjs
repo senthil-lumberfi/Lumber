@@ -41,7 +41,11 @@ export function logoUrl(env = process.env, theme = "light") {
 /* Dark-mode styles. Clients that ignore them (Gmail, Outlook for Windows) keep
    the inline light design with the mint-black logo, which is always readable on
    the white card. Clients that apply them (Apple Mail, iOS Mail, Outlook.com /
-   Outlook apps via [data-ogsc]) get a dark card and the white-text logo. */
+   Outlook apps) get a dark card and the white-text logo.
+   Outlook dark mode marks elements whose BACKGROUND it darkened with data-ogsb
+   and elements whose TEXT colour it changed with data-ogsc. The logo's ancestors
+   (td, table.lm-card) set a background but no text colour, so only data-ogsb is
+   ever present above the logo; [data-ogsc] alone never matched. */
 const DARK_STYLE = `<style>
 :root{color-scheme:light dark;supported-color-schemes:light dark}
 @media (prefers-color-scheme:dark){
@@ -54,8 +58,8 @@ const DARK_STYLE = `<style>
 .lm-logo-light{display:none!important}
 .lm-logo-dark{display:block!important;max-height:none!important;overflow:visible!important}
 }
-[data-ogsc] .lm-logo-light{display:none!important}
-[data-ogsc] .lm-logo-dark{display:block!important;max-height:none!important;overflow:visible!important}
+[data-ogsb] .lm-logo-light,[data-ogsc] .lm-logo-light{display:none!important}
+[data-ogsb] .lm-logo-dark,[data-ogsc] .lm-logo-dark{display:block!important;max-height:none!important;overflow:visible!important}
 </style>`;
 
 /* Light logo is the inline default. The dark logo is hidden inline (and removed
