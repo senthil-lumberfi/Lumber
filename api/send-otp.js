@@ -1,4 +1,4 @@
-import { service, misconfigured, json } from "./_runtime.js";
+import { service, misconfigured, json, guarded } from "./_runtime.js";
 import { sessionCookie, clearSessionCookie, COOKIE_NAME, readCookie } from "../server/session.mjs";
 
 function cookiesFor(req, r) {
@@ -15,7 +15,7 @@ function sameOrigin(req) {
   try { return new URL(origin).host === req.headers.host; } catch { return false; }
 }
 
-export default async function handler(req, res) {
+export default guarded("send-otp", async function handler(req, res) {
   if (!service) return misconfigured(res);
   if (req.method !== "POST") return json(res, 405, { error: "method_not_allowed" });
   if (!sameOrigin(req)) return json(res, 403, { error: "bad_origin" });
@@ -24,4 +24,4 @@ export default async function handler(req, res) {
   const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.socket?.remoteAddress || "unknown";
   const r = await service.sendOtp({ email: body.email, ip });
   json(res, r.status, r.body, cookiesFor(req, r));
-}
+});

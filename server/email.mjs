@@ -6,10 +6,15 @@ import nodemailer from "nodemailer";
 const SUBJECT = "Your Lumber Partner Hub verification code";
 const LOGO = "https://cdn.prod.website-files.com/64ba4b61a6e0ed8004b57d97/66f172583eca55ff6c30eb29_Lumber-Logo.webp";
 
-export function renderOtpEmail(otp, minutes) {
+/* "60 seconds", "5 minutes": how long a code is valid, for the email text. */
+export function expiryLabel(ttlMs) {
+  return ttlMs < 120_000 ? `${Math.round(ttlMs / 1000)} seconds` : `${Math.round(ttlMs / 60000)} minutes`;
+}
+
+export function renderOtpEmail(otp, expiry) {
   const text =
     `Your Lumber Partner Hub verification code is ${otp}\n\n` +
-    `It expires in ${minutes} minutes. If you didn't request it, you can ignore this email.\n` +
+    `It expires in ${expiry}. If you didn't request it, you can ignore this email.\n` +
     `Lumber will never ask you for this code.`;
   const html = `<!doctype html><html><body style="margin:0;background:#F9FAFB;font-family:Inter,-apple-system,Segoe UI,Arial,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
@@ -19,7 +24,7 @@ export function renderOtpEmail(otp, minutes) {
 <h1 style="margin:0 0 8px;font-size:20px;color:#101828">Your verification code</h1>
 <p style="margin:0 0 20px;font-size:14px;line-height:1.5;color:#475467">Enter this code in the Lumber Partner Hub to sign in.</p>
 <div style="background:#F2F4F7;border-radius:8px;padding:18px;text-align:center;font-size:30px;font-weight:700;letter-spacing:8px;color:#003333;font-family:Menlo,Consolas,monospace">${otp}</div>
-<p style="margin:20px 0 0;font-size:12px;line-height:1.5;color:#667085">Expires in ${minutes} minutes. If you didn't request this code, you can ignore this email. Lumber will never ask you for it.</p>
+<p style="margin:20px 0 0;font-size:12px;line-height:1.5;color:#667085">Expires in ${expiry}. If you didn't request this code, you can ignore this email. Lumber will never ask you for it.</p>
 </td></tr></table></td></tr></table></body></html>`;
   return { subject: SUBJECT, text, html };
 }
@@ -150,11 +155,11 @@ function senderDomain(from) {
 }
 
 export function createEmailSender(cfg, { fetchImpl = fetch, outboxDir, mockSink, inbox, smtpTransport, smtpTimeouts } = {}) {
-  const minutes = Math.round(cfg.otpTtlMs / 60000);
+  const expiry = expiryLabel(cfg.otpTtlMs);
   let smtp = smtpTransport || null; // created on first use
 
   return async function sendOtpEmail(to, otp) {
-    const msg = renderOtpEmail(otp, minutes);
+    const msg = renderOtpEmail(otp, expiry);
 
     if (cfg.emailProvider === "resend") {
       // Never falls back to mock/terminal output: missing config is an error.
@@ -226,7 +231,7 @@ export function createEmailSender(cfg, { fetchImpl = fetch, outboxDir, mockSink,
       const dir = outboxDir || path.resolve(".dev-outbox");
       await mkdir(dir, { recursive: true });
       await writeFile(path.join(dir, "latest.json"), JSON.stringify(record, null, 2));
-      console.log(`\n  [MOCK EMAIL — not sent] to ${to}  code: ${otp}  (expires in ${minutes} min)\n`);
+      console.log(`\n  [MOCK EMAIL — not sent] to ${to}  code: ${otp}  (expires in ${expiry})\n`);
       return;
     }
 

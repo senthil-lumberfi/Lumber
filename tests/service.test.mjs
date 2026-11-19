@@ -53,7 +53,7 @@ test("registered email gets a 6-digit code; only an HMAC is stored", async () =>
   const { svc, outbox, store, cfg } = setup();
   const r = await svc.sendOtp({ email: "  Partner@ACME.com ", ip: "1" });
   assert.equal(r.status, 200);
-  assert.deepEqual([r.body.expiresIn, r.body.resendIn], [300, 60]);
+  assert.deepEqual([r.body.expiresIn, r.body.resendIn], [60, 60]);
   assert.equal(outbox.length, 1);
   assert.equal(outbox[0].to, E);
   assert.match(outbox[0].otp, /^\d{6}$/);
@@ -108,15 +108,62 @@ test("parallel wrong guesses cannot exceed the attempt limit", async () => {
   assert.notEqual(r.status, 200);
 });
 
-test("code expires after 5 minutes", async () => {
+test("code works just before 60 seconds", async () => {
   const { svc, lastCode, clock } = setup();
   await svc.sendOtp({ email: E, ip: "1" });
-  clock.advance(5 * 60 * 1000 - 1);
+  clock.advance(60_000 - 1);
+  const r = await svc.verifyOtp({ email: E, otp: lastCode() });
+  assert.equal(r.status, 200);
+  assert.ok(r.setSession);
+});
+
+test("code is rejected at exactly 60 seconds and can never sign in afterwards", async () => {
+  const { svc, lastCode, clock } = setup();
+  await svc.sendOtp({ email: E, ip: "1" });
   const code = lastCode();
-  clock.advance(1);
+  clock.advance(60_000);
   const r = await svc.verifyOtp({ email: E, otp: code });
   assert.equal(r.status, 400);
   assert.equal(r.body.error, "expired");
+  assert.equal(r.setSession, undefined);
+  // Still useless later (e.g. the OTP screen was left open).
+  clock.advance(5 * 60_000);
+  const later = await svc.verifyOtp({ email: E, otp: code });
+  assert.notEqual(later.status, 200);
+  assert.equal(later.setSession, undefined);
+});
+
+test("sign-in, sign-out, immediate new sign-in: new code is sent at once and works", async () => {
+  const { svc, lastCode, outbox } = setup();
+  await svc.sendOtp({ email: E, ip: "1" });
+  const first = lastCode();
+  assert.equal((await svc.verifyOtp({ email: E, otp: first })).status, 200);
+  // (sign-out only clears the cookie; no server wait is involved)
+
+  const again = await svc.sendOtp({ email: E, ip: "1" });
+  assert.equal(again.status, 200, "no cooldown after a completed sign-in");
+  assert.equal(outbox.length, 2);
+  const second = lastCode();
+  if (first !== second) {
+    assert.notEqual((await svc.verifyOtp({ email: E, otp: first })).status, 200, "old code can't be reused");
+  }
+  assert.equal((await svc.verifyOtp({ email: E, otp: second })).status, 200);
+});
+
+test("repeated sign-in/sign-out cycles are not blocked by the hourly send limit", async () => {
+  const { svc, lastCode } = setup();
+  for (let i = 0; i < 8; i++) {
+    assert.equal((await svc.sendOtp({ email: E, ip: "1" })).status, 200, `send #${i + 1}`);
+    assert.equal((await svc.verifyOtp({ email: E, otp: lastCode() })).status, 200, `sign-in #${i + 1}`);
+  }
+});
+
+test("cooldown still applies to resends of an outstanding or burned code", async () => {
+  const { svc, lastCode } = setup();
+  await svc.sendOtp({ email: E, ip: "1" });
+  assert.equal((await svc.sendOtp({ email: E, ip: "1" })).body.error, "cooldown");
+  for (let i = 0; i < 5; i++) await svc.verifyOtp({ email: E, otp: wrong(lastCode()) }); // burn it
+  assert.equal((await svc.sendOtp({ email: E, ip: "1" })).body.error, "cooldown");
 });
 
 test("resend: 60s cooldown, new code invalidates the old one", async () => {
@@ -140,15 +187,15 @@ test("resend: 60s cooldown, new code invalidates the old one", async () => {
   assert.equal((await svc.verifyOtp({ email: E, otp: second })).status, 200);
 });
 
-test("max 5 sends per hour per email", async () => {
+test("max 10 sends per hour per email", async () => {
   const { svc, clock } = setup();
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 10; i++) {
     assert.equal((await svc.sendOtp({ email: E, ip: "1" })).status, 200);
     clock.advance(61_000);
   }
-  const sixth = await svc.sendOtp({ email: E, ip: "1" });
-  assert.equal(sixth.status, 429);
-  assert.equal(sixth.body.error, "hourly_limit");
+  const eleventh = await svc.sendOtp({ email: E, ip: "1" });
+  assert.equal(eleventh.status, 429);
+  assert.equal(eleventh.body.error, "hourly_limit");
   clock.advance(60 * 60 * 1000);
   assert.equal((await svc.sendOtp({ email: E, ip: "1" })).status, 200);
 });

@@ -64,8 +64,10 @@ export function createService({ cfg, store, sendEmail, checkAccess, now = Date.n
       const t = now();
       const sends = (rec?.sends || []).filter(s => t - s < HOUR);
 
+      // The resend cooldown only applies to an outstanding challenge. Once a code
+      // has been used to sign in (usedAt), a fresh sign-in may start immediately.
       const lastSend = sends.length ? sends[sends.length - 1] : 0;
-      if (lastSend && t - lastSend < cfg.resendCooldownMs) {
+      if (lastSend && !rec?.usedAt && t - lastSend < cfg.resendCooldownMs) {
         return { result: { blocked: result(429, { error: "cooldown", retryAfter: Math.ceil((lastSend + cfg.resendCooldownMs - t) / 1000) }) } };
       }
       if (sends.length >= cfg.maxSendsPerHour) {
@@ -137,7 +139,10 @@ export function createService({ cfg, store, sendEmail, checkAccess, now = Date.n
         return { result: result(400, { error: "incorrect", attemptsLeft: left }), write: write({ ...rec, attempts }) };
       }
 
-      // Single use: burn the code immediately. Send history is kept for the limits.
+      // Single use: burn the code immediately. A successful sign-in proves the
+      // mailbox owner, so the per-email send history is reset: sign-out followed by
+      // a new sign-in is not slowed by codes from the finished sign-in. (Unverified
+      // requests stay capped per email and per IP.)
       // The session is only returned if this write commits.
       const { token, payload } = issueSession(email, rec.company, t);
       return {
@@ -146,7 +151,7 @@ export function createService({ cfg, store, sendEmail, checkAccess, now = Date.n
           { ok: true, email, company: payload.co, expiresAt: payload.exp },
           { setSession: { token, maxAgeSec: (payload.exp - t) / 1000 } }
         ),
-        write: write({ ...rec, hash: null, expiresAt: 0, usedAt: t }),
+        write: write({ ...rec, hash: null, expiresAt: 0, usedAt: t, sends: [] }),
       };
     });
   }

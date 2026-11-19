@@ -63,6 +63,7 @@ export default function App() {
   }
 
   async function signOut() {
+    savePending(null);
     await logout();
     setSession(null);
     setNotice("You've been signed out.");

@@ -18,9 +18,11 @@ function parseDevAllowlist(raw) {
 export function loadConfig(env = process.env, { dev = false } = {}) {
   return {
     // Security policy from the spec. Intentionally not configurable.
-    otpTtlMs: 5 * 60 * 1000,
-    resendCooldownMs: 60 * 1000,
-    maxSendsPerHour: 5,
+    otpTtlMs: 60 * 1000,          // a code is valid for exactly 60 s after it is issued
+    resendCooldownMs: 60 * 1000,  // wait between sends while a code is outstanding
+    // Emails per address per hour, counting codes that expired unused (each is a
+    // real email). Reset by a successful sign-in. 10, not 5: codes now live 60 s.
+    maxSendsPerHour: 10,
     maxAttempts: 5,
     maxSendsPerIpPerHour: 30,
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { sendOtp, verifyOtp } from "../api.js";
 import { CODE_DEAD, errorMessage } from "../messages.jsx";
-import { mmss, useCountdown } from "../useCountdown.js";
+import { useCountdown } from "../useCountdown.js";
 
 export default function OtpStep({ pending, onResent, onVerified, onBack }) {
   const { email, expiresAt, resendAt } = pending;
@@ -13,9 +13,14 @@ export default function OtpStep({ pending, onResent, onVerified, onBack }) {
   const [info, setInfo] = useState("");
   const input = useRef(null);
   const lastTried = useRef("");
+  // Server-reported cooldown (from a 429 "cooldown" reply), so the one visible
+  // timer always matches what the server will accept.
+  const [serverResendAt, setServerResendAt] = useState(0);
 
+  // Not displayed: only disables the input once the server-side validity has
+  // passed. The server rejects expired codes regardless of this timer.
   const expiresIn = useCountdown(expiresAt);
-  const resendIn = useCountdown(resendAt);
+  const resendIn = useCountdown(Math.max(resendAt, serverResendAt));
   const expired = expiresIn <= 0;
   const unusable = expired || dead;
 
@@ -56,10 +61,12 @@ export default function OtpStep({ pending, onResent, onVerified, onBack }) {
       setDead(false);
       setCode("");
       lastTried.current = "";
+      setServerResendAt(0);
       setInfo("A new code is on its way. Earlier codes no longer work.");
-      onResent(email, r.data);
+      onResent(email, r.data); // resets the countdown from the server's resendIn
     } else {
       setError(errorMessage(r.data, email));
+      if (r.data.error === "cooldown" && r.data.retryAfter > 0) setServerResendAt(Date.now() + r.data.retryAfter * 1000);
     }
   }
 
@@ -68,9 +75,11 @@ export default function OtpStep({ pending, onResent, onVerified, onBack }) {
       <h1>Check your email</h1>
       <p>We sent a 6-digit code to <strong className="break">{email}</strong>.</p>
 
-      <div className={"otp-status" + (unusable ? " bad" : "")} role="status">
-        {expired ? "This code has expired." : dead ? "This code can no longer be used." : <>Code expires in <b>{mmss(expiresIn)}</b></>}
-      </div>
+      {unusable && (
+        <div className="otp-status bad" role="status">
+          {expired ? "This code has expired." : "This code can no longer be used."}
+        </div>
+      )}
 
       <label htmlFor="otp">Verification code</label>
       <input

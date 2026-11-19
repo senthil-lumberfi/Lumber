@@ -12,14 +12,29 @@
    that exact raw string (Lua atomic check+set). fn must be pure — may run >1 time. */
 import { Redis } from "@upstash/redis";
 
+/* Connection settings. The Vercel Marketplace Upstash integration sets KV_REST_API_*;
+   a database connected from the Upstash console sets UPSTASH_REDIS_REST_*. */
+export function kvSettings(env = process.env) {
+  return {
+    url: env.KV_REST_API_URL || env.UPSTASH_REDIS_REST_URL || "",
+    token: env.KV_REST_API_TOKEN || env.UPSTASH_REDIS_REST_TOKEN || "",
+  };
+}
+
+/* Problem names only, never values. */
+export function kvProblems(env = process.env) {
+  const { url, token } = kvSettings(env);
+  const p = [];
+  if (!/^https:\/\/\S+$/i.test(url)) p.push("KV_REST_API_URL (or UPSTASH_REDIS_REST_URL) missing or not an https URL: connect Upstash Redis to this Vercel project");
+  if (!token) p.push("KV_REST_API_TOKEN (or UPSTASH_REDIS_REST_TOKEN) missing: connect Upstash Redis to this Vercel project");
+  return p;
+}
+
 let _redis = null;
 function getRedis() {
   if (!_redis) {
-    _redis = new Redis({
-      url: process.env.KV_REST_API_URL,
-      token: process.env.KV_REST_API_TOKEN,
-      automaticDeserialization: false,
-    });
+    const { url, token } = kvSettings();
+    _redis = new Redis({ url, token, automaticDeserialization: false });
   }
   return _redis;
 }
@@ -36,10 +51,10 @@ if cur == ARGV[1] then
 end
 return 0`;
 
-export function createKvStore() {
+export function createKvStore({ redis: injected } = {}) {
   return {
     async update(key, fn) {
-      const redis = getRedis();
+      const redis = injected || getRedis();
       for (let attempt = 0; attempt < 5; attempt++) {
         const raw = await redis.get(key); // string | null (no auto-parse)
         const current = raw ? JSON.parse(raw) : null;
@@ -62,7 +77,7 @@ export function createKvStore() {
         if (swapped === 1 || swapped === "1") return out.result;
         // Conflict — another invocation changed the key; retry with fresh read.
       }
-      throw new Error("KV store: too many CAS retries for key " + key.slice(0, 20));
+      throw new Error("KV store: too many CAS retries");
     },
   };
 }

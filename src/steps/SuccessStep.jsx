@@ -1,9 +1,11 @@
 import { useEffect } from "react";
 
 export default function SuccessStep({ session, appPath }) {
+  // Navigate immediately — no delay — so the sign-in page is never visible
+  // again after the OTP is accepted. The browser shows this screen only during
+  // the brief page-load transition to /app/.
   useEffect(() => {
-    const id = setTimeout(() => window.location.assign(appPath), 1500);
-    return () => clearTimeout(id);
+    window.location.assign(appPath);
   }, [appPath]);
 
   return (

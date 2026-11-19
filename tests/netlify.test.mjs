@@ -176,7 +176,7 @@ test("build: function routes and netlify.toml settings", async () => {
   assert.match(toml, /command = "npm run build:netlify"/);
   assert.match(toml, /publish = "dist"/);
   assert.match(toml, /functions = "netlify\/functions"/);
-  assert.doesNotMatch(toml, /SECRET|SMTP_PASS\s*=|API_KEY\s*=/, "no secrets in netlify.toml");
+  assert.doesNotMatch(toml, /_SECRET\s*=|SMTP_PASS\s*=|API_KEY\s*=|_TOKEN\s*=/, "no secrets in netlify.toml");
   const gi = readFileSync(path.join(root, ".gitignore"), "utf8");
   for (const p of [".env", "netlify/generated", ".netlify", "dist", "node_modules", ".dev-outbox"]) assert.ok(gi.split(/\r?\n/).includes(p), ".gitignore has " + p);
 });
