@@ -1,13 +1,13 @@
 /* In-memory key/value store with expiry. Local development only (`npm run dev` /
    `npm start`): data is lost on restart (pending codes become invalid, which fails
-   safe). The Netlify deployment uses server/store-blobs.mjs instead and never
-   falls back to this store.
+   safe). The Vercel deployment uses Upstash Redis (api/_store-kv.js) instead and
+   never falls back to this store.
 
    Store contract used by the service:
      update(key, fn) -> atomic read-modify-write.
        fn(current | null) returns { result, write?: { value, ttlMs } }.
        If `write` is present it is stored; `result` is returned to the caller.
-       fn may run more than once (the Blobs store retries on conflict), so it must
+       fn may run more than once (the Redis store retries on conflict), so it must
        have no side effects. */
 export function createMemoryStore(now = Date.now) {
   const map = new Map();

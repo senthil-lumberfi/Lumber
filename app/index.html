@@ -299,7 +299,7 @@ $("#contactBtn").href = "mailto:" + CONFIG.CONTACT_EMAIL + "?subject=" + encodeU
 
 /* ---------- Sheet loading (JSONP via Google Visualization API) ----------
    Works when the sheet is shared as "Anyone with the link: Viewer".
-   JSONP avoids CORS so it runs on any static host (Netlify, etc.). */
+   JSONP avoids CORS so it runs on any host (Vercel, etc.). */
 let cbSeq = 0;
 function fetchSheet(sheetId, extra) {
   return new Promise((resolve, reject) => {

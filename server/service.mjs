@@ -10,7 +10,7 @@ const result = (status, body, extra = {}) => ({ status, body, ...extra });
 
 export function createService({ cfg, store, sendEmail, checkAccess, now = Date.now, log = console }) {
   // Every read-modify-write goes through store.update(), which is atomic per key
-  // (a mutex in the memory store; conditional ETag writes in the Blobs store), so
+  // (a mutex in the memory store; compare-and-set writes in the Redis store), so
   // parallel requests - even on different servers - can't double-spend attempts
   // or bypass the cooldown. Update callbacks may be re-run, so they are pure.
 

@@ -164,8 +164,9 @@ export async function checkResendSender(cfg, fetchImpl = fetch) {
 
 /* ---------- SMTP (e.g. Zoho Mail) ---------- */
 
-/* Default timeouts suit the local server. The Netlify function passes shorter ones
-   so a slow mail server fails cleanly inside the function time limit. */
+/* Default timeouts, used by the local server and the Vercel functions. A caller
+   can pass shorter ones (createEmailSender's smtpTimeouts option) so a slow mail
+   server fails cleanly inside a tighter time limit. */
 export const SMTP_TIMEOUTS = { connectionTimeout: 15000, greetingTimeout: 15000, socketTimeout: 20000 };
 
 export function createSmtpTransport(cfg, timeouts = SMTP_TIMEOUTS) {
