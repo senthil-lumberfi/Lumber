@@ -4,13 +4,36 @@ import path from "node:path";
 import nodemailer from "nodemailer";
 
 const SUBJECT = "Your Lumber Partner Hub verification code";
-// Mint-black logo (420x108 px PNG) on the white card background.
-// PNG is used instead of AVIF because Gmail, Outlook, and Apple Mail do not
-// support AVIF. SITE_URL must be set in Vercel environment variables,
-// e.g. https://partners.lumberfi.com — omitting it suppresses the logo rather
-// than emitting a broken relative URL that email clients cannot resolve.
-const _siteUrl = (process.env.SITE_URL || "").replace(/\/$/, "");
-const LOGO_URL = _siteUrl ? `${_siteUrl}/lumber-logo-mint-black.png` : "";
+
+const LOGO_PATH = "/lumber-logo-mint-black.png"; // public/ -> dist/ root
+
+/* Public HTTPS origin of the deployed app, or "" when unknown.
+   Priority:
+   1. SITE_URL (explicit; scheme optional, e.g. "partners.lumberfi.com").
+   2. VERCEL_PROJECT_PRODUCTION_URL: auto-injected by Vercel, the project's
+      production domain (custom domain if set, else <project>.vercel.app).
+   VERCEL_URL is deliberately NOT used: it is the per-deployment URL
+   (<project>-<hash>-<team>.vercel.app), which Vercel Deployment Protection
+   answers with 401 for anonymous requests, so Gmail/Outlook image proxies
+   cannot load the logo from it.
+   Read at send time (not module load) so tests and runtimes see current env. */
+export function siteOrigin(env = process.env) {
+  for (const raw of [env.SITE_URL, env.VERCEL_PROJECT_PRODUCTION_URL]) {
+    const v = String(raw || "").trim();
+    if (!v) continue;
+    try {
+      const u = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(v) ? v : `https://${v}`);
+      if (u.protocol === "https:" && u.hostname.includes(".")) return u.origin;
+    } catch { /* invalid value: try the next source */ }
+  }
+  return "";
+}
+
+/* Absolute HTTPS logo URL; "" suppresses the <img> instead of a broken image. */
+export function logoUrl(env = process.env) {
+  const origin = siteOrigin(env);
+  return origin ? `${origin}${LOGO_PATH}` : "";
+}
 
 /* "60 seconds", "5 minutes": how long a code is valid, for the email text. */
 export function expiryLabel(ttlMs) {
@@ -18,6 +41,7 @@ export function expiryLabel(ttlMs) {
 }
 
 export function renderOtpEmail(otp, expiry) {
+  const url = logoUrl();
   const text =
     `Your Lumber Partner Hub verification code is ${otp}\n\n` +
     `It expires in ${expiry}. If you didn't request it, you can ignore this email.\n` +
@@ -26,7 +50,7 @@ export function renderOtpEmail(otp, expiry) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:#FFFFFF;border:1px solid #D0D5DD;border-radius:12px">
 <tr><td style="padding:32px 28px">
-${LOGO_URL ? `<img src="${LOGO_URL}" alt="Lumber" width="140" height="36" style="display:block;margin-bottom:24px">` : ""}
+${url ? `<img src="${url}" alt="Lumber" width="140" height="36" style="display:block;margin-bottom:24px">` : ""}
 <h1 style="margin:0 0 8px;font-size:20px;color:#101828">Your verification code</h1>
 <p style="margin:0 0 20px;font-size:14px;line-height:1.5;color:#475467">Enter this code in the Lumber Partner Hub to sign in.</p>
 <div style="background:#F2F4F7;border-radius:8px;padding:18px;text-align:center;font-size:30px;font-weight:700;letter-spacing:8px;color:#003333;font-family:Menlo,Consolas,monospace">${otp}</div>
