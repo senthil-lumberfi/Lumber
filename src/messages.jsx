@@ -30,7 +30,7 @@ export function errorMessage(data, email) {
     case "incorrect":
       return `That code isn't right. ${data.attemptsLeft} attempt${data.attemptsLeft === 1 ? "" : "s"} left.`;
     case "expired":
-      return "This code has expired. Request a new one below.";
+      return "OTP expired. Please resend OTP.";
     case "too_many_attempts":
       return "Too many incorrect attempts. Request a new code below.";
     case "no_active_code":

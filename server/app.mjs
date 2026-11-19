@@ -65,7 +65,7 @@ export function createApp({ service, legacyAppFile, vite = null, distDir = null,
     }
 
     const routes = {
-      "/api/send-otp": body => service.sendOtp({ email: body.email, ip: req.socket.remoteAddress }),
+      "/api/send-otp": body => service.sendOtp({ email: body.email, ip: req.socket.remoteAddress, intent: body.intent }),
       "/api/verify-otp": body => service.verifyOtp({ email: body.email, otp: body.otp }),
       "/api/logout": async () => ({ status: 200, body: { ok: true }, clearSession: true }),
     };

@@ -23,9 +23,14 @@ export function createService({ cfg, store, sendEmail, checkAccess, now = Date.n
     return { token: signSession(payload, cfg.sessionSecret), payload };
   }
 
-  /* ---------- POST /api/send-otp ---------- */
-  async function sendOtp({ email, ip }) {
+  /* ---------- POST /api/send-otp ----------
+     intent "start" = a fresh sign-in from the email screen; anything else
+     (including missing) = a resend from the code screen. Only a resend is held
+     by the 60 s per-email cooldown. Both always count toward the per-email
+     hourly limit and the per-IP limit, and a new code always replaces the old. */
+  async function sendOtp({ email, ip, intent }) {
     email = normEmail(email);
+    const freshStart = intent === "start";
     if (!EMAIL_RE.test(email) || email.length > 254) {
       return result(400, { error: "invalid_email" });
     }
@@ -64,10 +69,11 @@ export function createService({ cfg, store, sendEmail, checkAccess, now = Date.n
       const t = now();
       const sends = (rec?.sends || []).filter(s => t - s < HOUR);
 
-      // The resend cooldown only applies to an outstanding challenge. Once a code
-      // has been used to sign in (usedAt), a fresh sign-in may start immediately.
+      // The resend cooldown only applies to a resend of an outstanding challenge.
+      // Once a code has been used to sign in (usedAt), or when the user restarts
+      // sign-in from the email screen, a new code may be issued immediately.
       const lastSend = sends.length ? sends[sends.length - 1] : 0;
-      if (lastSend && !rec?.usedAt && t - lastSend < cfg.resendCooldownMs) {
+      if (lastSend && !rec?.usedAt && !freshStart && t - lastSend < cfg.resendCooldownMs) {
         return { result: { blocked: result(429, { error: "cooldown", retryAfter: Math.ceil((lastSend + cfg.resendCooldownMs - t) / 1000) }) } };
       }
       if (sends.length >= cfg.maxSendsPerHour) {

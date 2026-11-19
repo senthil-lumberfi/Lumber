@@ -4,7 +4,7 @@ import { CODE_DEAD, errorMessage } from "../messages.jsx";
 import { useCountdown } from "../useCountdown.js";
 
 export default function OtpStep({ pending, onResent, onVerified, onBack }) {
-  const { email, expiresAt, resendAt } = pending;
+  const { email, expiresAt, resendAt } = pending; // expiresAt: only used to refocus on a new code
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [resending, setResending] = useState(false);
@@ -17,17 +17,15 @@ export default function OtpStep({ pending, onResent, onVerified, onBack }) {
   // timer always matches what the server will accept.
   const [serverResendAt, setServerResendAt] = useState(0);
 
-  // Not displayed: only disables the input once the server-side validity has
-  // passed. The server rejects expired codes regardless of this timer.
-  const expiresIn = useCountdown(expiresAt);
+  // Expiry is decided only by the server when Verify is submitted: no local
+  // expiry timer, so the input never locks and no "expired" alert appears on
+  // its own. The server rejects expired codes regardless.
   const resendIn = useCountdown(Math.max(resendAt, serverResendAt));
-  const expired = expiresIn <= 0;
-  const unusable = expired || dead;
 
   useEffect(() => { input.current?.focus(); }, [expiresAt]);
 
   async function verify(value) {
-    if (busy || unusable) return;
+    if (busy) return;
     if (!/^\d{6}$/.test(value)) { setError("Enter the 6-digit code from your email."); return; }
     lastTried.current = value;
     setBusy(true);
@@ -75,20 +73,18 @@ export default function OtpStep({ pending, onResent, onVerified, onBack }) {
       <h1>Check your email</h1>
       <p>We sent a 6-digit code to <strong className="break">{email}</strong>.</p>
 
-      {unusable && (
-        <div className="otp-status bad" role="status">
-          {expired ? "This code has expired." : "This code can no longer be used."}
-        </div>
+      {dead && !error && (
+        <div className="otp-status bad" role="status">This code can no longer be used.</div>
       )}
 
       <label htmlFor="otp">Verification code</label>
       <input
         id="otp" ref={input} className="otp-input" type="text" inputMode="numeric"
         autoComplete="one-time-code" pattern="\d{6}" maxLength={6} placeholder="000000"
-        value={code} onChange={onChange} disabled={busy || unusable}
+        value={code} onChange={onChange} disabled={busy}
         aria-invalid={Boolean(error)} aria-describedby={error ? "otp-err" : undefined}
       />
-      <button className="cta-btn" type="submit" disabled={busy || unusable || code.length !== 6}>
+      <button className="cta-btn" type="submit" disabled={busy || code.length !== 6}>
         {busy ? <><span className="spinner light" aria-hidden="true" /> Verifying…</> : "Verify"}
       </button>
 

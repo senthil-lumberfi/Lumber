@@ -20,6 +20,7 @@ import { createApp } from "../server/app.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const quiet = { warn() {}, error() {}, log() {} };
 const EMAIL = "partner@acme.com";
+const EMAIL_B = "other@acme.com";
 
 /* ---------------- local server path ---------------- */
 async function localServer() {
@@ -176,17 +177,22 @@ test("local HTTP: per-IP limit (30/hour) reports its own error and the right wai
 });
 
 /* ---------------- Vercel path (api/*.js) ---------------- */
-function vercelFlow() {
+let vercelResult = null; // one child-process run shared by the Vercel tests
+function vercelFlow() { return (vercelResult ??= runVercelFlow()); }
+function runVercelFlow() {
   const nm = pathToFileURL(path.join(root, "node_modules", "nodemailer", "dist", "esm", "nodemailer.js")).href;
   const api = f => JSON.stringify(pathToFileURL(path.join(root, "api", f)).href);
   const script = `
     let T = 1_800_000_000_000; Date.now = () => T;
     const EMAIL = ${JSON.stringify(EMAIL)};
+    const EMAIL_B = ${JSON.stringify(EMAIL_B)};
     const kv = new Map();
     globalThis.fetch = async (url, init = {}) => {
       const u = new URL(String(url));
       if (u.hostname === "docs.google.com") {
-        const rows = (u.searchParams.get("tq") || "").includes(EMAIL) ? [{ c: [{ v: EMAIL }, { v: "Acme" }, { v: "yes" }] }] : [];
+        const tq = u.searchParams.get("tq") || "";
+        const hit = [EMAIL, EMAIL_B].find(e => tq.includes(e));
+        const rows = hit ? [{ c: [{ v: hit }, { v: "Acme" }, { v: "yes" }] }] : [];
         return new Response("x(" + JSON.stringify({ status: "ok", table: { rows } }) + ")");
       }
       if (u.hostname !== "fake-upstash.test") throw new Error("unexpected network call");
@@ -257,6 +263,21 @@ function vercelFlow() {
     out.expiredSends = [];
     for (let i = 0; i < 10; i++) { out.expiredSends.push((await call(h.send, "POST", { email: EMAIL })).status); T += 61_000; }
     out.eleventh = await call(h.send, "POST", { email: EMAIL });
+
+    // 5. restart sign-in: A -> back -> B -> back -> A again, all within 60 s
+    kv.clear(); T += 2 * 3600_000;
+    out.restartA1 = await call(h.send, "POST", { email: EMAIL, intent: "start" });
+    const codeA1 = codes.at(-1);
+    T += 5000;
+    out.restartB = await call(h.send, "POST", { email: EMAIL_B, intent: "start" });
+    T += 5000;
+    const n = codes.length;
+    out.restartA2 = await call(h.send, "POST", { email: EMAIL, intent: "start" });
+    out.restartA2Emails = codes.length - n;
+    const codeA2 = codes.at(-1);
+    out.resendWithinCooldown = await call(h.send, "POST", { email: EMAIL }); // Resend button: no intent
+    out.oldCodeAfterRestart = await call(h.verify, "POST", { email: EMAIL, otp: codeA1 === codeA2 ? "000000" : codeA1 });
+    out.newCodeAfterRestart = await call(h.verify, "POST", { email: EMAIL, otp: codeA2 });
     process.stdout.write("RESULT " + JSON.stringify(out) + "\\n");`;
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(KV_|UPSTASH_|OTP_|SESSION_|SMTP_|EMAIL_|ACCESS_)/.test(k)));
   Object.assign(env, {
@@ -291,4 +312,15 @@ test("vercel api/*.js + Upstash: 60 s expiry and immediate sign-in after logout"
   // Unused codes still count: 10 per hour, then the real remaining wait
   assert.deepEqual(r.expiredSends, Array(10).fill(200));
   assert.deepEqual([r.eleventh.status, r.eleventh.error, r.eleventh.retryAfter], [429, "hourly_limit", 2990]);
+});
+
+test("vercel api/*.js + Upstash: restarting sign-in with the same email issues a new code; Resend keeps the cooldown", () => {
+  const r = vercelFlow();
+  assert.equal(r.restartA1.status, 200);
+  assert.equal(r.restartB.status, 200);
+  assert.equal(r.restartA2.status, 200, `same email re-entered was blocked: ${r.restartA2.error} retryAfter=${r.restartA2.retryAfter}s`);
+  assert.equal(r.restartA2Emails, 1, "a fresh code was emailed");
+  assert.deepEqual([r.resendWithinCooldown.status, r.resendWithinCooldown.error], [429, "cooldown"], "Resend within 60 s is still held");
+  assert.notEqual(r.oldCodeAfterRestart.status, 200, "the previous code is invalidated");
+  assert.equal(r.newCodeAfterRestart.status, 200, "the new code is the valid one");
 });

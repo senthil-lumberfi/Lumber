@@ -23,7 +23,7 @@ export default function EmailStep({ initialEmail, notice, onSent }) {
       return;
     }
     setBusy(true);
-    const r = await sendOtp(value);
+    const r = await sendOtp(value, "start"); // fresh sign-in: replaces any earlier code
     setBusy(false);
     if (r.ok) onSent(value, r.data);
     else setError(errorMessage(r.data, value));

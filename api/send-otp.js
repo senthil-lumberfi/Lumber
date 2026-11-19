@@ -22,6 +22,6 @@ export default guarded("send-otp", async function handler(req, res) {
 
   const body = req.body || {};
   const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.socket?.remoteAddress || "unknown";
-  const r = await service.sendOtp({ email: body.email, ip });
+  const r = await service.sendOtp({ email: body.email, ip, intent: body.intent });
   json(res, r.status, r.body, cookiesFor(req, r));
 });
