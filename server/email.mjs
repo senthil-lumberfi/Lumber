@@ -4,7 +4,10 @@ import path from "node:path";
 import nodemailer from "nodemailer";
 
 const SUBJECT = "Your Lumber Partner Hub verification code";
-const LOGO = "https://cdn.prod.website-files.com/64ba4b61a6e0ed8004b57d97/66f172583eca55ff6c30eb29_Lumber-Logo.webp";
+// Mint-black logo on the white card background. Served from the same Vercel
+// deployment so no third-party CDN dependency. SITE_URL must be set in Vercel
+// environment variables (e.g. https://partners.lumberfi.com).
+const LOGO_URL = (process.env.SITE_URL || "").replace(/\/$/, "") + "/lumber-logo-mint-black.avif";
 
 /* "60 seconds", "5 minutes": how long a code is valid, for the email text. */
 export function expiryLabel(ttlMs) {
@@ -20,7 +23,7 @@ export function renderOtpEmail(otp, expiry) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:#FFFFFF;border:1px solid #D0D5DD;border-radius:12px">
 <tr><td style="padding:32px 28px">
-<img src="${LOGO}" alt="Lumber" height="28" style="display:block;margin-bottom:24px">
+<img src="${LOGO_URL}" alt="Lumber" height="36" style="display:block;margin-bottom:24px">
 <h1 style="margin:0 0 8px;font-size:20px;color:#101828">Your verification code</h1>
 <p style="margin:0 0 20px;font-size:14px;line-height:1.5;color:#475467">Enter this code in the Lumber Partner Hub to sign in.</p>
 <div style="background:#F2F4F7;border-radius:8px;padding:18px;text-align:center;font-size:30px;font-weight:700;letter-spacing:8px;color:#003333;font-family:Menlo,Consolas,monospace">${otp}</div>
