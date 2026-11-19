@@ -48,6 +48,49 @@ test("non-https or invalid SITE_URL falls back instead of emitting a bad URL", (
   assert.equal(logoUrl(), "");
 });
 
+test("both logo assets exist as PNGs", () => {
+  for (const f of ["lumber-logo-mint-black.png", "lumber-logo-white-text.png"]) {
+    const buf = readFileSync(new URL(`../public/${f}`, import.meta.url));
+    assert.deepEqual([...buf.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], f);
+  }
+});
+
+test("light variant: mint-black logo is the visible default, absolute https", () => {
+  setEnv({ VERCEL_PROJECT_PRODUCTION_URL: "example-app.vercel.app" });
+  const { html } = renderOtpEmail("123456", "60 seconds");
+  const light = html.match(/<img class="lm-logo-light"[^>]*>/)?.[0];
+  assert.ok(light);
+  assert.match(light, /src="https:\/\/example-app\.vercel\.app\/lumber-logo-mint-black\.png"/);
+  assert.match(light, /width="140" height="36" style="display:block;margin-bottom:24px"/);
+  assert.equal(logoUrl(process.env, "light"), "https://example-app.vercel.app/lumber-logo-mint-black.png");
+});
+
+test("dark variant: white-text logo hidden by default, shown only by dark-mode CSS", () => {
+  setEnv({ VERCEL_PROJECT_PRODUCTION_URL: "example-app.vercel.app" });
+  const { html } = renderOtpEmail("123456", "60 seconds");
+  const block = html.match(/<!--\[if !mso\]><!--><div class="lm-logo-dark"[^>]*>(<img[^>]*>)<\/div><!--<!\[endif\]-->/);
+  assert.ok(block, "dark logo wrapped in hidden, non-Outlook-desktop block");
+  assert.match(block[0], /style="display:none;max-height:0;overflow:hidden;mso-hide:all"/);
+  assert.match(block[1], /src="https:\/\/example-app\.vercel\.app\/lumber-logo-white-text\.png"/);
+  assert.match(block[1], /width="108" height="36" style="display:block;margin-bottom:24px;border:0"/);
+  assert.equal(logoUrl(process.env, "dark"), "https://example-app.vercel.app/lumber-logo-white-text.png");
+  // swap rules: prefers-color-scheme (Apple/iOS Mail) and [data-ogsc] (Outlook.com/apps)
+  const dark = html.match(/@media \(prefers-color-scheme:dark\)\{([\s\S]*?)\n\}/)?.[1] ?? "";
+  assert.match(dark, /\.lm-logo-light\{display:none!important\}/);
+  assert.match(dark, /\.lm-logo-dark\{display:block!important/);
+  assert.match(html, /\[data-ogsc\] \.lm-logo-light\{display:none!important\}/);
+  assert.match(html, /\[data-ogsc\] \.lm-logo-dark\{display:block!important/);
+});
+
+test("every logo src uses the same absolute https origin", () => {
+  setEnv({ SITE_URL: "partners.example.com" });
+  const srcs = [...renderOtpEmail("123456", "60 seconds").html.matchAll(/<img[^>]+src="([^"]+)"/g)].map(m => m[1]);
+  assert.deepEqual(srcs, [
+    "https://partners.example.com/lumber-logo-mint-black.png",
+    "https://partners.example.com/lumber-logo-white-text.png",
+  ]);
+});
+
 test("no origin configured: img tag omitted, rest of email intact", () => {
   setEnv({});
   const { html, text } = renderOtpEmail("123456", "60 seconds");

@@ -5,7 +5,9 @@ import nodemailer from "nodemailer";
 
 const SUBJECT = "Your Lumber Partner Hub verification code";
 
-const LOGO_PATH = "/lumber-logo-mint-black.png"; // public/ -> dist/ root
+// Served from public/ -> dist/ root. Light = dark wordmark for light backgrounds;
+// dark = white wordmark for dark backgrounds.
+const LOGO_PATHS = { light: "/lumber-logo-mint-black.png", dark: "/lumber-logo-white-text.png" };
 
 /* Public HTTPS origin of the deployed app, or "" when unknown.
    Priority:
@@ -29,10 +31,44 @@ export function siteOrigin(env = process.env) {
   return "";
 }
 
-/* Absolute HTTPS logo URL; "" suppresses the <img> instead of a broken image. */
-export function logoUrl(env = process.env) {
+/* Absolute HTTPS logo URL for "light" (default) or "dark" backgrounds;
+   "" suppresses the <img> instead of a broken image. */
+export function logoUrl(env = process.env, theme = "light") {
   const origin = siteOrigin(env);
-  return origin ? `${origin}${LOGO_PATH}` : "";
+  return origin ? `${origin}${LOGO_PATHS[theme] || LOGO_PATHS.light}` : "";
+}
+
+/* Dark-mode styles. Clients that ignore them (Gmail, Outlook for Windows) keep
+   the inline light design with the mint-black logo, which is always readable on
+   the white card. Clients that apply them (Apple Mail, iOS Mail, Outlook.com /
+   Outlook apps via [data-ogsc]) get a dark card and the white-text logo. */
+const DARK_STYLE = `<style>
+:root{color-scheme:light dark;supported-color-schemes:light dark}
+@media (prefers-color-scheme:dark){
+.lm-bg{background:#0C111D!important}
+.lm-card{background:#161B26!important;border-color:#333741!important}
+.lm-h1{color:#F5F5F6!important}
+.lm-p{color:#CECFD2!important}
+.lm-code{background:#1F242F!important;color:#7AECB4!important}
+.lm-muted{color:#94969C!important}
+.lm-logo-light{display:none!important}
+.lm-logo-dark{display:block!important;max-height:none!important;overflow:visible!important}
+}
+[data-ogsc] .lm-logo-light{display:none!important}
+[data-ogsc] .lm-logo-dark{display:block!important;max-height:none!important;overflow:visible!important}
+</style>`;
+
+/* Light logo is the inline default. The dark logo is hidden inline (and removed
+   entirely for Outlook for Windows via the !mso conditional) so clients without
+   <style> support never show both. Both occupy the same 36px-high slot with the
+   same 24px bottom margin; the white-text PNG (294x98) is narrower than the
+   mint-black PNG (420x108), so it is 108px wide to keep its aspect ratio. */
+function logoHtml(env = process.env) {
+  const light = logoUrl(env, "light");
+  if (!light) return "";
+  const dark = logoUrl(env, "dark");
+  return `<img class="lm-logo-light" src="${light}" alt="Lumber" width="140" height="36" style="display:block;margin-bottom:24px">
+<!--[if !mso]><!--><div class="lm-logo-dark" style="display:none;max-height:0;overflow:hidden;mso-hide:all"><img src="${dark}" alt="Lumber" width="108" height="36" style="display:block;margin-bottom:24px;border:0"></div><!--<![endif]-->`;
 }
 
 /* "60 seconds", "5 minutes": how long a code is valid, for the email text. */
@@ -41,20 +77,20 @@ export function expiryLabel(ttlMs) {
 }
 
 export function renderOtpEmail(otp, expiry) {
-  const url = logoUrl();
+  const logo = logoHtml();
   const text =
     `Your Lumber Partner Hub verification code is ${otp}\n\n` +
     `It expires in ${expiry}. If you didn't request it, you can ignore this email.\n` +
     `Lumber will never ask you for this code.`;
-  const html = `<!doctype html><html><body style="margin:0;background:#F9FAFB;font-family:Inter,-apple-system,Segoe UI,Arial,sans-serif">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:#FFFFFF;border:1px solid #D0D5DD;border-radius:12px">
+  const html = `<!doctype html><html><head><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">${DARK_STYLE}</head><body class="lm-bg" style="margin:0;background:#F9FAFB;font-family:Inter,-apple-system,Segoe UI,Arial,sans-serif">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td class="lm-bg" align="center" style="padding:32px 16px">
+<table class="lm-card" role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:#FFFFFF;border:1px solid #D0D5DD;border-radius:12px">
 <tr><td style="padding:32px 28px">
-${url ? `<img src="${url}" alt="Lumber" width="140" height="36" style="display:block;margin-bottom:24px">` : ""}
-<h1 style="margin:0 0 8px;font-size:20px;color:#101828">Your verification code</h1>
-<p style="margin:0 0 20px;font-size:14px;line-height:1.5;color:#475467">Enter this code in the Lumber Partner Hub to sign in.</p>
-<div style="background:#F2F4F7;border-radius:8px;padding:18px;text-align:center;font-size:30px;font-weight:700;letter-spacing:8px;color:#003333;font-family:Menlo,Consolas,monospace">${otp}</div>
-<p style="margin:20px 0 0;font-size:12px;line-height:1.5;color:#667085">Expires in ${expiry}. If you didn't request this code, you can ignore this email. Lumber will never ask you for it.</p>
+${logo}
+<h1 class="lm-h1" style="margin:0 0 8px;font-size:20px;color:#101828">Your verification code</h1>
+<p class="lm-p" style="margin:0 0 20px;font-size:14px;line-height:1.5;color:#475467">Enter this code in the Lumber Partner Hub to sign in.</p>
+<div class="lm-code" style="background:#F2F4F7;border-radius:8px;padding:18px;text-align:center;font-size:30px;font-weight:700;letter-spacing:8px;color:#003333;font-family:Menlo,Consolas,monospace">${otp}</div>
+<p class="lm-muted" style="margin:20px 0 0;font-size:12px;line-height:1.5;color:#667085">Expires in ${expiry}. If you didn't request this code, you can ignore this email. Lumber will never ask you for it.</p>
 </td></tr></table></td></tr></table></body></html>`;
   return { subject: SUBJECT, text, html };
 }
