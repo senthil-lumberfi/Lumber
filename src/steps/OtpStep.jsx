@@ -51,12 +51,14 @@ export default function OtpStep({ pending, onResent, onVerified, onBack }) {
   async function resend() {
     if (resendIn > 0 || resending) return;
     setResending(true);
+    // Clear the stale verification state together: clearing only `error` would
+    // reveal the "can no longer be used" box (dead && !error) during the request.
     setError(null);
+    setDead(false);
     setInfo("");
     const r = await sendOtp(email);
     setResending(false);
     if (r.ok) {
-      setDead(false);
       setCode("");
       lastTried.current = "";
       setServerResendAt(0);

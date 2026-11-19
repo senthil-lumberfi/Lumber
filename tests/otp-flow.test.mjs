@@ -105,6 +105,20 @@ test("UI: the email screen sends intent 'start'; Resend sends no intent", async 
   assert.doesNotMatch(otpStep, /sendOtp\([^)]*"start"/, "Resend never claims a fresh start");
 });
 
+test("UI: Resend clears the stale error AND the dead-code state before the request (no flash)", () => {
+  // The status box renders when `dead && !error`. Clearing only `error` at the
+  // start of resend revealed it for the whole send-otp request.
+  const src = readFileSync(path.join(root, "src/steps/OtpStep.jsx"), "utf8");
+  const body = src.slice(src.indexOf("async function resend()"), src.indexOf("return (", src.indexOf("async function resend()")));
+  const beforeRequest = body.slice(0, body.indexOf("await sendOtp("));
+  assert.match(beforeRequest, /setError\(null\)/, "error cleared before the request");
+  assert.match(beforeRequest, /setDead\(false\)/, "dead-code box cleared before the request");
+  const afterRequest = body.slice(body.indexOf("await sendOtp("));
+  assert.match(afterRequest, /if \(r\.ok\)[\s\S]*setInfo\("A new code is on its way/, "success note only after success");
+  assert.match(afterRequest, /else \{\s*setError\(errorMessage\(r\.data, email\)\)/, "resend failure shows its own error");
+  assert.match(src, /\{dead && !error && \(/, "status box condition unchanged");
+});
+
 /* ---------------- service ---------------- */
 function setup() {
   let t = 1_700_000_000_000;
