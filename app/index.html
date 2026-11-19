@@ -155,6 +155,7 @@ footer{text-align:center;font-size:.74rem;color:var(--text-muted);padding:0 24px
 /* ---------- Login gate ---------- */
 body.locked .app{display:none}
 body:not(.locked) #gate{display:none}
+body.booting #gate{display:none}
 #gate{min-height:100vh;display:flex;flex-direction:column;background:var(--bg-page)}
 .gate-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:40px 16px}
 .gate-card{width:100%;max-width:420px;background:var(--white);border:1px solid var(--border);border-radius:12px;padding:36px 32px;box-shadow:0 1px 6px rgba(0,0,0,.05);animation:fadeIn .35s ease}
@@ -175,7 +176,7 @@ body:not(.locked) #gate{display:none}
 @media (max-width:768px){.user-pill .em{display:none}}
 </style>
 </head>
-<body class="locked">
+<body class="locked booting">
 
 <div id="gate">
   <div class="announcement-bar">Lumber Partner Program &nbsp;|&nbsp; <a href="https://www.lumberfi.com" target="_blank" rel="noopener">lumberfi.com</a></div>
@@ -657,8 +658,15 @@ signOut = function (msg) {
   const btn = $("#gateBtn"); btn.disabled = true; btn.textContent = "Signing you in…";
   fetch("/api/session", { credentials: "same-origin", cache: "no-store" })
     .then(r => r.json())
-    .then(s => s && s.authenticated ? enterApp(s.email, s.company) : location.replace(OTP_LOGIN_URL))
-    .catch(() => location.replace(OTP_LOGIN_URL));
+    .then(s => {
+      document.body.classList.remove("booting");
+      if (s && s.authenticated) enterApp(s.email, s.company);
+      else location.replace(OTP_LOGIN_URL);
+    })
+    .catch(() => {
+      document.body.classList.remove("booting");
+      location.replace(OTP_LOGIN_URL);
+    });
 })();
 setInterval(() => {
   // Server-side session re-check (expiry + access-sheet re-validation).
