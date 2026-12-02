@@ -4,3 +4,5 @@ dist
 .env.*
 !.env.example
 .dev-outbox
+
+.vercel
