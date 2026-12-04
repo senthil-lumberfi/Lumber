@@ -17,6 +17,8 @@ export function createService({ cfg, store, sendEmail, checkAccess, now = Date.n
   const normEmail = e => String(e || "").trim().toLowerCase();
   const otpKey = email => storeKey(cfg.otpSecret, "otp", email);
   const ipKey = ip => storeKey(cfg.otpSecret, "ip", ip || "unknown");
+  // Added only to errors that tell the user to get in touch.
+  const contact = () => (cfg.contactEmail ? { contact: cfg.contactEmail } : {});
 
   function issueSession(email, company, t, exp) {
     const payload = { v: 1, sub: email, co: company || "", iat: t, exp: exp ?? t + cfg.sessionTtlMs, chk: t };
@@ -53,7 +55,7 @@ export function createService({ cfg, store, sendEmail, checkAccess, now = Date.n
       log.warn("[send-otp] access check failed:", err.message);
       return result(503, { error: "access_check_unavailable" });
     }
-    if (!access.allowed) return result(403, { error: "not_registered" });
+    if (!access.allowed) return result(403, { error: "not_registered", ...contact() });
 
     const key = otpKey(email);
     // Made once, outside the update callback, so a retried callback reuses them.
@@ -106,7 +108,7 @@ export function createService({ cfg, store, sendEmail, checkAccess, now = Date.n
       } catch (e) {
         log.warn("[send-otp] could not cancel undelivered code (it still expires normally):", e.message);
       }
-      return result(502, { error: misconfigured ? "email_not_configured" : "email_failed" });
+      return result(502, misconfigured ? { error: "email_not_configured", ...contact() } : { error: "email_failed" });
     }
 
     return result(200, {

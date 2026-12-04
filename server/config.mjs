@@ -32,6 +32,9 @@ export function loadConfig(env = process.env, { dev = false } = {}) {
     otpSecret: env.OTP_SECRET || "",
     sessionSecret: env.SESSION_SECRET || "",
     accessSheetId: env.ACCESS_SHEET_ID || "",
+    // Contact address shown only in "not registered" / "email not configured"
+    // errors. Server-side so it never ships in the public JS bundle.
+    contactEmail: String(env.CONTACT_EMAIL || "").trim(),
 
     emailProvider: String(env.EMAIL_PROVIDER || "mock").trim().toLowerCase(),
     fromEmail: env.OTP_FROM_EMAIL || "",
