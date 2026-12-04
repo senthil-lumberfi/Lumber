@@ -1,9 +1,12 @@
 /* Server error codes -> user-facing messages (wording follows the original page). */
-export const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL || "sales@lumberfi.com";
+/* The contact address is never bundled: the server adds it (`contact`) only to
+   the error responses that need it. Without one, fall back to generic wording. */
+const EMAIL_OK = /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i;
 
-export function ContactLink() {
-  const href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Partner Hub access request")}`;
-  return <a href={href}>{CONTACT_EMAIL}</a>;
+export function ContactLink({ email }) {
+  if (!email || !EMAIL_OK.test(email)) return <>your Lumber contact</>;
+  const href = `mailto:${email}?subject=${encodeURIComponent("Partner Hub access request")}`;
+  return <a href={href}>{email}</a>;
 }
 
 const wait = s => (s >= 120 ? `${Math.ceil(s / 60)} minutes` : `${s} seconds`);
@@ -14,7 +17,7 @@ export function errorMessage(data, email) {
       return "Please enter a valid email address.";
     case "not_registered":
       return (
-        <>We couldn't find <b>{email}</b> on our partner list. To request access, contact <ContactLink />.</>
+        <>We couldn't find <b>{email}</b> on our partner list. To request access, contact <ContactLink email={data.contact} />.</>
       );
     case "access_check_unavailable":
       return "We couldn't verify your access right now. Please try again in a moment.";
@@ -26,7 +29,7 @@ export function errorMessage(data, email) {
     case "email_failed":
       return "We couldn't send the email. Please try again in a moment.";
     case "email_not_configured":
-      return <>Sign-in emails can't be sent right now. Please contact <ContactLink />.</>;
+      return <>Sign-in emails can't be sent right now. Please contact <ContactLink email={data.contact} />.</>;
     case "incorrect":
       return `That code isn't right. ${data.attemptsLeft} attempt${data.attemptsLeft === 1 ? "" : "s"} left.`;
     case "expired":
