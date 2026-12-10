@@ -4,8 +4,11 @@ import EmailStep from "./steps/EmailStep.jsx";
 import OtpStep from "./steps/OtpStep.jsx";
 import SuccessStep from "./steps/SuccessStep.jsx";
 import SignedInStep from "./steps/SignedInStep.jsx";
+import { Snow, Drift, Lights, Holly, SeasonNote } from "./holiday.jsx";
 
-const LOGO = "https://cdn.prod.website-files.com/64ba4b61a6e0ed8004b57d97/66f172583eca55ff6c30eb29_Lumber-Logo.webp";
+// Holiday logo (Santa hat). Regular logo after the season:
+// https://cdn.prod.website-files.com/64ba4b61a6e0ed8004b57d97/66f172583eca55ff6c30eb29_Lumber-Logo.webp
+const LOGO = "/lumber-logo-holiday.webp";
 const PENDING_KEY = "lphOtpPending"; // { email, expiresAt, resendAt } — no code, nothing secret
 
 function loadPending() {
@@ -71,13 +74,17 @@ export default function App() {
   }
 
   return (
-    <div className="page">
+    <div className="page xmas">
+      <Snow />
+      <Drift />
       <div className="announcement-bar">
-        Lumber Partner Program &nbsp;|&nbsp; <a href="https://www.lumberfi.com" target="_blank" rel="noopener noreferrer">lumberfi.com</a>
+        Happy holidays from the Lumber team &nbsp;|&nbsp; <a href="https://www.lumberfi.com" target="_blank" rel="noopener noreferrer">lumberfi.com</a>
       </div>
       <main className="gate-wrap">
+        <Lights />
         <section className="gate-card" aria-live="polite">
-          <img className="logo" src={LOGO} alt="Lumber" height="30" />
+          <Holly />
+          <img className="logo" src={LOGO} alt="Lumber" height="44" />
           <div className="eyebrow">Partner Hub</div>
 
           {phase === "checking" && <div className="checking"><span className="spinner" aria-hidden="true" /> Checking your session…</div>}
@@ -90,6 +97,7 @@ export default function App() {
           {phase === "success" && <SuccessStep session={session} appPath={APP_PATH} />}
           {phase === "signedIn" && <SignedInStep session={session} appPath={APP_PATH} onSignOut={signOut} />}
 
+          <SeasonNote />
           <div className="gate-foot">Need access? Contact your Lumber partner manager.</div>
         </section>
       </main>
