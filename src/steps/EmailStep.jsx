@@ -31,7 +31,7 @@ export default function EmailStep({ initialEmail, notice, onSent }) {
 
   return (
     <form onSubmit={submit} noValidate>
-      <h1>Sign in to the partner library</h1>
+      <h1>Sign in </h1>
       <p>Enter the email address registered with your Lumber partner account. We'll email you a 6-digit code.</p>
       {notice && <div className="form-note">{notice}</div>}
       <label htmlFor="email">Work email</label>
